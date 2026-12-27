@@ -43,3 +43,8 @@ data/knowledge_base/indexes/*
 /work/
 /*_handoff.md
 /*_transcript.md
+
+node_modules/
+coverage/
+*.tsbuildinfo
+*.local

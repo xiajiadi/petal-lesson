@@ -1,24 +1,26 @@
-# Contributing to DC Designer
+# 开发与验证
 
-Thank you for helping improve DC Designer. The project is intentionally focused on China mainland K–12 Information Technology education and the Dick–Carey instructional systems design model, with host adapters for Codex, Claude Code, Gemini CLI, MCP, and portable project-file workflows.
+应用使用 React、Base UI、TypeScript 和 Vite。生产环境是 GitHub Pages，浏览器直接调用模型服务，无服务端密钥。使用 Node.js 24 与 npm。
 
-## Before changing code
+```sh
+npm ci
+npm test
+npm run build
+npm run preview
+```
 
-- Read the project scope and quality rules in `AGENTS.md` and `canon/`.
-- Keep official sources, teacher-private materials,教材 or school materials, and AI inferences clearly separated.
-- Do not add real student identity data, individual grades, private teacher documents, or copied restricted textbook content.
+开发时运行 `npm run dev`。PR 会运行测试和构建。master 的 Pages 工作流只发布验证后的 dist 目录。
 
-## Change scope
+## 阅读代码
 
-Keep the validation proportional to the changed surface:
+- `src/main.tsx` 与 `src/ui.tsx` 管理对话、试讲、版本和本地历史。密钥单独存在内存中。
+- `src/files.ts` 与 `src/reading.ts` 在浏览器提取文字，按主题词、相邻段落与文件预算选择片段。PDF 阅读器的字符映射随构建复制。
+- `src/models.ts` 定义教学框架。`src/agent.ts` 先判断本轮意图，再生成与复核选定的环节。局部改稿保留先前版本。
+- `src/dossier.ts` 组织完整设计的扩展材料。当前详案采用四组共 17 个子技能、51 个入门技能条目、6 道前测与 10 道后测的统一结构。编号、图、细目表、题目分值与资料页由程序组合，教学内容和评分解释由模型撰写。
+- `src/diagram.ts` 将同一组步骤画成 SVG，Word 内嵌高清 PNG。`src/word.ts` 在浏览器生成原生段落和表格。示例数据独立于生成流程。
 
-- Site-only HTML, CSS, or static asset changes: use the local site preview and focused resource, navigation, and syntax checks.
-- Core plugin, schemas, source rules, export logic, or shared configuration changes: run the relevant focused tests and the broader checks required by the affected contract.
-- Host adapter or public packaging changes: run `python scripts/compatibility_check.py` and the affected site or release metadata checks; do not claim that this verifies every third-party host.
-- Release work: follow `docs/release_checklist.md` and record external validation separately from local evidence.
+## 改动检查
 
-Do not add generated exports, caches, screenshots containing private data, or conversation and agent handoff records to a pull request unless the change explicitly requires a public fixture or asset.
+无需密钥即可访问 `/#sample`。检查目录、图、试讲、手机窄屏、减少动态效果和下载后的 Word 分页。涉及模型的修改应另外使用合成资料验证完整生成、只做下一步、单章修订、中断和服务错误。测试数据不得包含真实学生或密钥。
 
-## Pull requests
-
-Describe the user-visible behavior, the files changed, and the checks performed. For a visual change, include a before/after screenshot or a local preview URL when appropriate. Keep product copy and version boundaries aligned across `README.md`, all native host manifests, `manifest.json`, `prompts/`, and `site/`.
+界面参考 [Base UI](https://base-ui.com/react/components/dialog)、[Astryx](https://github.com/meta/astryx) 和 [assistant-ui](https://github.com/assistant-ui/assistant-ui) 的组件与对话交互。资料选择参考 [Open WebUI](https://github.com/open-webui/docs/blob/main/docs/getting-started/essentials.mdx) 的长文分段思路。文档预览参考 [Canvas](https://openai.com/index/introducing-canvas/) 的局部修订方式。

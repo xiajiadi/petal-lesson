@@ -1,13 +1,7 @@
-# Security and Privacy
+# 数据与安全
 
-DC Designer is designed for local-first teacher workflows. Please do not place student names, student IDs, identity-card numbers, phone numbers, individual grades, or private teacher documents in a public issue, pull request, screenshot, or log.
-
-## Reporting a vulnerability
-
-Do not disclose exploitable security details in a public issue. Use GitHub's private security advisory flow for this repository when available, or contact the repository maintainer through a private GitHub channel. Include the affected version, a minimal reproduction, and the impact. Remove all teacher and student data from the report.
-
-## Data boundary
-
-- Teacher materials belong in the local `.dc-designer/` workspace and are not release assets.
-- Official source metadata and teacher-private material must remain clearly separated.
-- Formative evaluation output must not invent student results when no real data exists.
+- 页面使用 HTTPS 直连用户选定的模型服务，不通过项目代理。自定义地址必须可信且允许浏览器跨域访问。更换服务或编辑自定义地址会清空原密钥，密钥不跟随 HTTP 重定向。
+- Key 仅保存在当前页面内存。刷新后须重新填写。不要把 Key 粘贴进问题、教材或截图。
+- 已发送的对话、版本、提取的材料文字和缩放后的图片保存在当前浏览器的 IndexedDB。GitHub Pages 同域项目共享浏览器来源。在共用设备上请用私密窗口并在结束后关闭，或从历史记录逐条删除。
+- 发送后，模型服务能读取问题、相关上下文、附件文字节选和所选图片。服务商的留存、区域和计费规则独立适用。
+- 请不要提交未去标识化的学生资料、私密教材、密钥或模型日志。报告问题时使用可公开的最小合成示例。不要在公开 issue 中披露凭据。
