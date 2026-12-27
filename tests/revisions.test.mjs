@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { compare, revise } from '../src/revisions.ts'
 import { sample } from '../src/sample.ts'
-import { distribute, makePlan, idsFor } from '../src/alignment.ts'
+import { distribute, makePlan, idsFor, schedule } from '../src/alignment.ts'
 import { linearEvidence, problemRows, stabilizeCounts } from '../src/checks.ts'
 import { courseOK } from '../src/dossier.ts'
 import { decode } from '../src/provider.ts'
@@ -124,6 +124,16 @@ test('UbD, ADDIE and 4C/ID pass each prior stage into the next call', async () =
     assert.equal(chain.length, total)
   }
 })
+test('Do not lead students through the independent task before collecting it', () => {
+  const groups = Array.from({ length: 4 }, () => ({ name: '任务', tasks: [['判断']] }))
+  const lessons = groups.map(() => ['提示步骤', '作品', '提醒检查'])
+  const rows = schedule({ groups }, { lessons }, 45)
+  assert.equal(rows[0][2], '提示步骤')
+  assert.doesNotMatch(rows[3][2], /提示步骤/)
+  assert.equal(rows[3][3], '作品')
+  assert.match(rows[3][4], /^收回后再反馈。提醒检查/)
+})
+
 test('Readiness and performance are not the same test', () => {
   const blocks = sample.chapters.flatMap((ch) => ch.blocks)
   for (const title of ['入门技能测试', '前测试卷', '后测试卷', '前测参考答案与判读'])
@@ -134,4 +144,38 @@ test('Export uses six black table borders and no tint', () => {
   assert.doesNotMatch(src, /shading\s*:/)
   assert.equal((src.match(/:\s*line,/g) || []).length, 6)
   assert.doesNotMatch(src, /'(?!000000)[a-f0-9]{6}'/i)
+})
+
+import { independentTask } from '../src/review.ts'
+test('The final performance must not supply the equation or reuse a prior task', async () => {
+  const plan = {
+    post: [
+      { id: 'T1.3、T2.3', skill: '建模', points: 20 },
+      { id: 'T3.3、T4.3', skill: '验算', points: 20 },
+    ],
+  }
+  const exam = {
+    post: [
+      ['原题', '旧解', '评分', '反馈'],
+      ['旧题', '', '', ''],
+    ],
+  }
+  const questions = ['已列方程，求解。', '前测题干', '新问题，列式并验算。']
+  await independentTask(
+    async () => ({
+      question: questions.shift(),
+      answer: '独立解答',
+      criteria: ['设元', '列式', '求解', '验算'],
+      feedback: '重试',
+    }),
+    [],
+    plan,
+    exam,
+    '前测题干',
+    [],
+    [],
+  )
+  assert.equal(exam.post[1][0], '新问题，列式并验算。')
+  assert.equal(exam.post[1][2].match(/（5分）/g).length, 4)
+  assert.equal(plan.post[1].id, 'T1.3、T2.3、T3.3、T4.3')
 })

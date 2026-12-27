@@ -144,12 +144,20 @@ export function checkOutput(chapters: Chapter[], framework: Framework) {
       .filter((b) => b.title.startsWith('步骤 '))
       .flatMap((b) => b.table?.slice(1).map((r) => r[0]) ?? []),
   )
-  const measured =
+  const items =
     get('后测双向细目表')
       ?.table?.slice(1)
-      .flatMap((r) => r[1].split('、')) ?? []
+      .map((r) => r[1].split('、')) ?? []
+  // Only the final whole task revisits the skills of the preceding item.
+  const capstone = items.at(-1) ?? []
+  const paired = items.at(-2) ?? []
+  const measured = [...items.slice(0, -1).flat(), ...capstone.slice(paired.length)]
   if (
     !ids.size ||
+    items.length !== 10 ||
+    paired.length !== 2 ||
+    capstone.length !== 4 ||
+    paired.some((t, i) => t !== capstone[i]) ||
     measured.length !== ids.size ||
     measured.some((t) => !ids.has(t)) ||
     [...ids].some(

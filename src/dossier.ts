@@ -1,4 +1,4 @@
-import { copyEdit, alignPapers, sealDesign, finalStatement } from './review.ts'
+import { copyEdit, alignPapers, sealDesign, finalStatement, independentTask } from './review.ts'
 import { type Foundation, purpose, checkOutput, evaluationKit } from './contract.ts'
 import { refine } from './language.ts'
 import { repairPaper, finalize, reviewQuantities, checkWorksheet, stabilizeCounts } from './checks.ts'
@@ -105,7 +105,14 @@ const examJob = `编制两套完整且不重复的独立试卷。每卷严格按
 const guideJob = `设计可直接执行的详案。下列每组必须是二维字符串数组。每行共60至100个字。第1列只写维度或事件名，避免重复题头。严格逐项计数，九个事件必须各自独占一行，禁止合并，结合本课的内容和难点，给出教师话术、学生预期反应和具体动作，不能泛化。返回：
 {"needs":[["分析维度","分析与根据","如何验证"]],"events":[["事件","教师话术与操作","学习者反应与作品","支持与纠偏"]],"media":[["环节","分组与角色","媒介与选择依据","无设备替代"]],"sheet":[["学习单任务与材料","操作指令与留白","自查要求"]],"field":[["评价步骤","执行人与对象","观察问题和操作","决策规则与修订建议"]],"rubric":[["指标","充分达成的样例","部分达成的样例","需支持的样例"]]}。
 needs 恰好8行分别分析绩效差距、教学与非教学因素、目的类型与终点表现、学习者起点、动机态度、应用环境、教学环境、迁移障碍。events 恰好9行，按加涅九个教学事件展开，导入要含ARCS动机策略，提供真实可说的发问与分支反馈。media 恰好5行。sheet 恰好4行顺序对应四个主步骤，铺陈同一主任务到迁移任务。包括独立完成所需的全部数据与要求，不要泄露答案、不要写留几行或描述版式，系统会另外提供作答空间。field 恰好6行按一对一、小组、现场三个阶段各设计两项，对象区分目标学习者和审查者。第四列必须逐项列出可量化触发条件、原做法、可直接替换的改法与复测任务。rubric 恰好5行，给出可区分的表现锚点。不要表头。`
-export type Guide = { needs: Row[]; events: Row[]; media: Row[]; sheet: Row[]; field: Row[]; rubric: Row[] }
+export type Guide = {
+  needs: Row[]
+  events: Row[]
+  media: Row[]
+  sheet: Row[]
+  field: Row[]
+  rubric: Row[]
+}
 function guideOK(g: Guide) {
   return (
     rows(g?.needs, 8, 3) &&
@@ -168,12 +175,18 @@ function papers(c: Course, q: Exam, plan = blueprint(c)) {
       const item = plan[k][i]
       blocks.push({
         title: i + 1 + '．' + item.type + '题　' + item.points + ' 分',
+        page: k === 'post' && i === q[k].length - 1,
         exam: true,
         paragraphs: [
           question,
           item.type === '单选'
             ? '答（　　　）'
-            : '作答　' + '＿'.repeat(25) + '\n' + ('＿'.repeat(28) + '\n').repeat(item.points > 10 ? 4 : 1),
+            : '作答　' +
+              '＿'.repeat(25) +
+              '\n' +
+              ('＿'.repeat(28) + '\n').repeat(
+                k === 'post' && i === q[k].length - 1 ? 9 : item.points > 10 ? 4 : 1,
+              ),
         ],
       })
     })
@@ -186,7 +199,7 @@ function papers(c: Course, q: Exam, plan = blueprint(c)) {
       paragraphs: [
         k === 'pre'
           ? '教师用页。按入门技能定位困难，再决定课前补习内容。'
-          : '教师用页。每道题回到相应的绩效目标，按评分点给分。',
+          : '教师用页。允许同样符合目标和条件的其他正确做法。综合任务按四项判据分别记录，和前测逐项对照。',
       ],
       table: [
         ['题号', '对应编号', '所测技能', '题型', '分值'],
@@ -197,8 +210,20 @@ function papers(c: Course, q: Exam, plan = blueprint(c)) {
       title: name + '参考答案与评分',
       table: [
         ['题号', '答案与解析', '给分依据', '补救反馈'],
-        ...q[k].map(([, a, s, f], i) => [String(i + 1), a, s, f]),
+        ...q[k].map(([, a, s, f], i) => [
+          String(i + 1),
+          a,
+          s,
+          f.length > 160 ? '见本卷表后第 ' + (i + 1) + ' 题补救说明。' : f,
+        ]),
       ],
+    })
+    q[k].forEach(([, , , feedback], i) => {
+      if (feedback.length > 160)
+        blocks.push({
+          title: name + '第 ' + (i + 1) + ' 题补救说明',
+          paragraphs: feedback.split(/(?<=。)(?=典型错因|错因|错误类型)/),
+        })
     })
   }
   return blocks
@@ -207,7 +232,10 @@ function papers(c: Course, q: Exam, plan = blueprint(c)) {
 function flow(c: Course, detail: boolean): Diagram {
   return {
     goal: c.goal,
-    groups: c.groups.map((g) => ({ name: g.name, steps: g.tasks.map((t) => t[0]) })),
+    groups: c.groups.map((g) => ({
+      name: g.name,
+      steps: g.tasks.map((t) => t[0]),
+    })),
     detail,
   }
 }
@@ -236,13 +264,19 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, pla
         ],
       })
       targets.push([t, cn + '（CN）\n' + b + '（B）\n' + cr + '（CR）', item])
-      demos.push({ title: t + '　' + title, paragraphs: ['讲解　' + explain, '示范　' + example] })
+      demos.push({
+        title: t + '　' + title,
+        paragraphs: ['讲解　' + explain, '示范　' + example],
+      })
       drills.push({
         title: t + '　' + title,
         paragraphs: ['练习　' + task, '参考作答　' + answer, '反馈与重试　' + feedback],
       })
     })
-    goals.push({ title: name, table: [['目标编号', '绩效目标', '评价样题'], ...targets] })
+    goals.push({
+      title: name,
+      table: [['目标编号', '绩效目标', '评价样题'], ...targets],
+    })
     materials.push(...demos)
     practice.push(...drills)
   })
@@ -251,7 +285,10 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, pla
       chapter: 1,
       title: '绩效分析',
       content: [
-        { title: '绩效差距与目标分类', table: [['维度', '分析与根据', '验证办法'], ...g.needs.slice(0, 3)] },
+        {
+          title: '绩效差距与目标分类',
+          table: [['维度', '分析与根据', '验证办法'], ...g.needs.slice(0, 3)],
+        },
       ],
     },
     {
@@ -296,7 +333,10 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, pla
       chapter: 5,
       title: '评分量规',
       content: [
-        { title: '表现性任务评分量规', table: [['指标', '充分达成', '部分达成', '需支持'], ...g.rubric] },
+        {
+          title: '表现性任务评分量规',
+          table: [['指标', '充分达成', '部分达成', '需支持'], ...g.rubric],
+        },
       ],
     },
     {
@@ -327,12 +367,17 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, pla
           paragraphs: ['姓名 __________　班级 __________　日期 __________'],
         },
         ...g.sheet.map(([task, action, check], i) => ({
-          title: '任务 ' + (i + 1) + '　' + c.groups[i].name,
+          page: i === 3,
+          title: i === 3 ? '任务 4　独立作答' : '任务 ' + (i + 1) + '　' + c.groups[i].name,
           paragraphs: [
             task,
-            action.replace(/留白[一二三四五六七八九十0-9]+行[^。]*。?/g, ''),
-            '自查　' + check,
-            '记录　' + '＿'.repeat(25) + '\n' + ('＿'.repeat(28) + '\n').repeat(i < 2 ? 2 : 4),
+            ...(i === 3
+              ? [
+                  action.replace(/^设[^，。]{1,16}为\s*[xXyY][^，。]{0,4}，(?=列方程求解)/, ''),
+                  '请独立完成，保留作答过程。姓名 __________　班级 __________',
+                ]
+              : [action.replace(/留白[一二三四五六七八九十0-9]+行[^。]*。?/g, ''), '自查　' + check]),
+            '记录　' + '＿'.repeat(25) + '\n' + ('＿'.repeat(28) + '\n').repeat(i === 3 ? 12 : i < 2 ? 2 : 4),
           ],
         })),
       ],
@@ -341,7 +386,10 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, pla
       chapter: 8,
       title: '试用与评价记录',
       content: [
-        { title: '课堂观察与材料试用', paragraphs: ['以下为教师用页，记录试用中出现的困难与修订依据。'] },
+        {
+          title: '课堂观察与材料试用',
+          paragraphs: ['以下为教师用页，记录试用中出现的困难与修订依据。'],
+        },
         {
           title: '一对一、小组与现场评价',
           table: [['阶段', '对象与分工', '观察问题与操作', '修订触发条件'], ...g.field],
@@ -431,12 +479,22 @@ export async function dossier(
   }
   exam = await checked<Exam>(ask, assessmentInput, examJob, (x) => validExam(x), 9800, 3)
   progress('逐题核对答案、目标和评分标准')
-  const checkedPaper = await auditExam(ask, exam, { plan, objectives, request: input, goal: course.goal })
+  const checkedPaper = await auditExam(ask, exam, {
+    plan,
+    objectives,
+    request: input,
+    goal: course.goal,
+  })
   await repairPaper(ask, checkedPaper, plan, input)
   progress('根据测评设计活动、材料与试用方案')
   guide = await checked<Guide>(
     ask,
-    { ...common, profile, objectives, assessment: checkedPaper.post.map((r) => r[0]) },
+    {
+      ...common,
+      profile,
+      objectives,
+      assessment: checkedPaper.post.map((r) => r[0]),
+    },
     guideJob,
     guideOK,
     9000,
@@ -485,7 +543,10 @@ export async function dossier(
   progress('编写目标、范例与练习　0 / ' + total)
   await Promise.all([worker(), worker(), worker()])
   progress('复算样题，逐条核对练习与反馈')
-  await reviewLessons(ask, course, lessons, { request: input.request, goal: course.goal })
+  await reviewLessons(ask, course, lessons, {
+    request: input.request,
+    goal: course.goal,
+  })
   progress('校订学情假设、学生用页与延迟迁移任务')
   await finalize(ask, input, course, map, guide!, lessons, checkedPaper, chapters)
   await checkWorksheet(ask, course, map, guide!)
@@ -524,6 +585,30 @@ export async function dossier(
       input.brief,
     )
   if (framework === 'dc') formalGoal = await finalStatement(ask, formalGoal, input.foundation, course, guide)
+  progress('用独立任务复核前后测的四项判据')
+  await independentTask(
+    ask,
+    input.foundation.terminal,
+    plan,
+    checkedPaper,
+    parallel.base[0].paragraphs![2],
+    parallel.key[0].table!.slice(1).map((r) => r[1]),
+    [map.transfer[0], ...guide.sheet.map((r) => r[0]), ...lessons.flatMap((t) => t.lessons.map((r) => r[6]))],
+  )
+  if (framework === 'dc') {
+    const rows = chapters.find((ch) => ch.id === 5)!.table!.slice(1)
+    for (const row of rows) {
+      const ids = row[3].split('、')
+      if (!ids.includes(String(plan.post.length))) row[3] += '、' + plan.post.length
+    }
+  }
+  // Keep hints on the teacher's side until the independent attempt is collected.
+  guide.events[7] = [
+    '评估表现（离堂任务）',
+    '单独发放学习单最后一页，不提示步骤。收回后再请学生自查。',
+    map.lessons[3][1],
+    '收回后自查　' + guide.sheet[3][2],
+  ]
   const sections = assemble(course, lessons, checkedPaper, guide!, plan)
   if (framework === 'dc') {
     chapters[0].paragraphs = [formalGoal]
@@ -586,7 +671,9 @@ export function validExam(x: Exam) {
   return rows(x?.pre, 6, 4, 35) && rows(x?.post, 10, 4, 35)
 }
 async function auditExam(ask: Ask, exam: Exam, ctx: object) {
-  const result = await checked<{ fixes: { paper: 'pre' | 'post'; index: number; row: Row }[] }>(
+  const result = await checked<{
+    fixes: { paper: 'pre' | 'post'; index: number; row: Row }[]
+  }>(
     ask,
     { ...ctx, exam },
     '你是命题审查员。按 plan 中每题指定的编号、技能、题型与分数逐题独立作答。逐项核实细目表要求中的具体对象、数据、单位和实际被测动作，不能将要求学生做出的动作变成选择答案或另一种行为。检查综合题能否在没有前文条件时独立解答。检查pre入门测试是否仅考入门技能，后测是否测到指定行为；选择题必须含四个选项且有唯一正确项；检查计算、分值合计、科学错误、所需数据是否齐备及答案是否泄露在题干中。只修实质错误。返回 {"fixes":[{"paper":"pre或post","index":1,"row":["新题干含所有选项","答案与解析","分点评分","纠错反馈"]}]}，index从1开始。无误返回 {"fixes":[]}。每条修订总长不超过260字。',

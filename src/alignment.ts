@@ -125,7 +125,13 @@ export function schedule(c: Course, m: MapData, minutes: number) {
     return [
       start + '–' + end + ' 分',
       'G' + (i + 1) + ' ' + g.name + '\n' + skills[i].map((s) => s.id).join('、'),
-      ...m.lessons[i].slice(0, 3),
+      ...(i === c.groups.length - 1
+        ? [
+            '只发学习单最后一项，收回前不示范、不提示。记录首次独立表现。',
+            m.lessons[i][1],
+            '收回后再反馈。' + m.lessons[i][2],
+          ]
+        : m.lessons[i].slice(0, 3)),
     ]
   })
 }
@@ -177,7 +183,7 @@ export function buildCore(
   assessment.paragraphs = [
     info('pre') + '。按错题对应的入门技能提供补习，不把起点差异计入本课成绩。',
     info('post') +
-      '。入门技能测试和前测均在课前进行，前测另用 10 分钟检查是否已能独立完成本课任务。学生用卷与教师评分说明分开附于文末。',
+      '，课后另行安排。入门技能测试和前测均在课前进行，前测另用 10 分钟检查是否已能独立完成本课任务。学生用卷与教师评分说明分开附于文末。',
     '课堂内用学习单和离堂任务观察表现。每一项的具体反馈见对应 T 编号。',
   ]
   assessment.table = [
