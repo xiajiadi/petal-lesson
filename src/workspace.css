@@ -164,7 +164,10 @@
   width: 5px;
   background: #9ab7b1;
   border-radius: 12px;
-  position: relative;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: grab;
   z-index: 2;
   transition:
     background 0.2s,
@@ -489,4 +492,24 @@
 }
 .guideLink:hover {
   text-decoration: underline;
+}
+.modal:has(.manual) {
+  width: min(960px, 96vw);
+  max-height: 94dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #fafbf7;
+}
+.modal:has(.manual) > .split {
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.manual {
+  display: block;
+  width: 100%;
+  height: min(82dvh, 94dvh - 62px);
+  border: 0;
+}
+.splitter.held i {
+  cursor: grabbing;
 }

@@ -1,123 +1,283 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>如何用杏序做教学系统设计 · 从教材到 Word、试卷与课堂试讲</title>
-    <meta
-      name="description"
-      content="以小学科学月相变化为例，介绍如何用杏序从教学目的出发，核对学生表现和测验，逐段改稿并下载 Word。"
-    />
-    <link rel="canonical" href="https://xiajiadi.github.io/petal-lesson/guide/" />
-    <link rel="icon" href="../mark.svg" />
-    <meta property="og:title" content="杏序使用指南 · 用一节月相课开始" />
-    <meta property="og:image" content="https://xiajiadi.github.io/petal-lesson/cover.jpg" />
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        color: #153d41;
-        background: #f7f9f6;
-        font:
-          16px/1.9 system-ui,
-          sans-serif;
-      }
-      header {
-        background:
-          linear-gradient(#0e363c52, #103e46ec),
-          url(../almond.webp) center 38% / cover;
-        color: #fff;
-        padding: 36px 6vw 50px;
-      }
-      header div,
-      main {
-        max-width: 720px;
-        margin: auto;
-      }
-      main {
-        padding: 16px 22px 80px;
-      }
-      h1 {
-        font:
-          600 clamp(29px, 5vw, 46px)/1.4 'Songti SC',
-          SimSun,
-          serif;
-        margin: 64px 0 0;
-      }
-      h2 {
-        font-size: 21px;
-        margin: 35px 0 6px;
-      }
-      a {
-        color: #116465;
-        text-underline-offset: 5px;
-      }
-      header a {
-        color: white;
-        text-decoration: none;
-      }
-      blockquote {
-        border-left: 3px solid #84aaa4;
-        margin: 18px 0;
-        padding: 8px 18px;
-        background: #e7f0eb;
-      }
-      .button {
-        display: inline-block;
-        padding: 9px 21px;
-        border-radius: 24px;
-        background: #124b50;
-        color: white;
-        text-decoration: none;
-        margin: 16px 16px 0 0;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <div>
-        <a href="../">杏序　PetalLesson</a>
-        <h1>用一节月相课，走一遍教学设计</h1>
-      </div>
-    </header>
-    <main>
-      <p>先<a href="../#sample">翻开《月相变化》</a>。示例可直接试讲和下载，不用填写密钥。</p>
-      <h2>从学生的一个误解开始</h2>
-      <blockquote>
-        六年级学生说，月亮缺了一块，是因为地球挡住了它。全班只有一盏灯、一只白球。给我一份 40
-        分钟的教学系统设计。
-      </blockquote>
-      <p>
-        打开工作台，填入自己的 DeepSeek API
-        Key，把这句话放进输入框。若有教材，一起拖进来。长文档会按主题节选。要分析扫描页或已有的教学流程图，请单独上传清楚的图片，使用支持读图的服务。
-      </p>
-      <h2>先看学生留下了什么证据</h2>
-      <p>
-        默认的迪克与凯瑞模型把教学目的拆成几个步骤。翻到从属技能图，找出学生需要先会的动作，再检查练习和后测。比如，一道要求辨认月相名称的题，能证明学生理解亮面比例为什么变化吗？
-      </p>
-      <p>
-        想先确定迁移表现可以用 UbD，组织整门课程的开发可用 ADDIE，训练复杂技能可用
-        4C/ID。点击输入框下的模型名切换。
-      </p>
-      <h2>只改最需要的一处</h2>
-      <p>
-        用鼠标选中段落或表格中的文字，点“修改选中内容”。也可以点工具栏里的选取图标，再点某一段。在输入框里写“把这道题换成一个让孩子亲手验证的任务”。完成后点对比图标，看看新旧版本的区别。
-      </p>
-      <p>
-        生成途中，按回车可把下一条要求排队。选择“插入”会停止本轮并合并要求重新生成，已产生的用量仍可能计费。停止或报错会暂停后续消息。离开页面前请处理完队列。
-      </p>
-      <h2>带去课堂之前</h2>
-      <p>
-        点“试讲”按时间检查问题、作品和反馈。下载 Word
-        后，将学生学习单、前后测与教师答案分开打印。复核数据、学科事实、答案和课堂条件，试教后再填写观察记录。
-      </p>
-      <p>
-        对话与材料存在当前浏览器里，从历史记录可以删除。密钥刷新即清除。发送时，问题、上下文和相关资料交给所选服务，费用按服务商规则计算。请先移除学生身份信息。
-      </p>
-      <a class="button" href="../">开始设计</a
-      ><a href="https://github.com/xiajiadi/petal-lesson">访问开源仓库</a>
-    </main>
-  </body>
-</html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>杏序 PetalLesson 使用手册 · 从第一堂课到 Word 报告</title>
+<meta name="description" content="11 张带编号的操作图，带你连接 DeepSeek、上传教材、对话改稿、查看版本差异、试讲和下载 Word。">
+<link rel="canonical" href="https://xiajiadi.github.io/petal-lesson/guide/">
+<link rel="icon" href="../mark.svg">
+<meta property="og:image" content="https://xiajiadi.github.io/petal-lesson/cover.jpg">
+<style>
+*{box-sizing:border-box}
+html{color:#193d40;background:#fafbf7;scroll-padding-top:66px;font:16px/1.85 system-ui,"Microsoft YaHei",sans-serif;--line:#d5e1db;--rose:#ba3829}
+body{margin:0}
+a{color:#12615e;text-underline-offset:.25em}
+header,main{max-width:900px;width:90%;margin:auto}
+header{padding:44px 0 30px}
+header>a{font:19px Georgia,serif;text-decoration:none;color:inherit}
+header i{color:#ba6249;font-style:normal;margin:0 10px}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;line-height:1.4;margin:.55em 0}
+h1{font-size:clamp(31px,5.5vw,49px)}
+h2{font-size:clamp(23px,4.4vw,34px)}
+h2 span{font:italic 1em Georgia;color:#52857e;margin-right:.5em}
+p{margin:8px 0 16px}
+header p{color:#496765}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;margin-top:24px}
+nav a{display:flex;align-items:center;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--line)}
+nav a:hover{text-decoration:underline}
+nav b{font:italic 17px Georgia;color:#62847e;margin-right:13px}
+.bar{position:sticky;top:0;background:#fafbf7;border-block:1px solid var(--line);z-index:4}
+.bar div{max-width:900px;width:90%;margin:auto;display:flex;gap:24px;align-items:center;padding:9px 0;font-size:14px}
+.bar a{text-decoration:none}
+.bar .standalone{margin-left:auto}
+@media screen and (max-width:480px){.bar a:nth-child(2){display:none}}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+figure{margin:22px auto;max-width:100%;width:var(--size)}
+.frame{position:relative;container-type:inline-size;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #173f411c,0 10px 28px #223a350b}
+img{display:block;width:100%;height:auto}
+.mark{position:absolute;outline:2px solid var(--rose);box-shadow:inset 0 0 0 1px white,0 0 0 3px white;border-radius:6px;color:white}
+.mark i{position:absolute;display:grid;place-items:center;font:700 clamp(12px,2.7cqw,21px)/1 Arial,sans-serif;width:1.62em;height:1.62em;border-radius:50%;background:var(--rose);box-shadow:0 0 0 1.5px white;transform:translate(-50%,-50%)}
+.mark:before,.mark:after{content:"";position:absolute;background:var(--rose);filter:drop-shadow(0 0 1px white)}
+.mark:after{width:1.55cqw;height:1.85cqw;clip-path:polygon(0 0,100% 50%,0 100%);transform:translate(-50%,-50%) rotate(var(--turn))}
+.left i,.right i,.left:before,.right:before,.left:after,.right:after{top:50%}
+.left:before,.right:before{height:max(.34cqw,1.5px);width:6cqw;transform:translateY(-50%)}
+.left i{left:-7cqw}.left:before{right:calc(100% + 1.5cqw)}.left:after{left:-1.25cqw;--turn:0deg}
+.right i{left:calc(100% + 7cqw)}.right:before{left:calc(100% + 1.5cqw)}.right:after{left:calc(100% + 1.25cqw);--turn:180deg}
+.top i,.bottom i,.top:before,.bottom:before,.top:after,.bottom:after{left:50%}
+.top:before,.bottom:before{width:max(.34cqw,1.5px);height:6cqw;transform:translateX(-50%)}
+.top i{top:-7cqw}.top:before{bottom:calc(100% + 1.5cqw)}.top:after{top:-1.25cqw;--turn:90deg}
+.bottom i{top:calc(100% + 7cqw)}.bottom:before{top:calc(100% + 1.5cqw)}.bottom:after{top:calc(100% + 1.25cqw);--turn:270deg}
+ol{padding:0;list-style:none;counter-reset:steps}
+li{position:relative;counter-increment:steps;padding-left:2.35em;margin:12px 0}
+li:before{content:counter(steps);position:absolute;left:0;top:.2em;width:1.6em;line-height:1.6;text-align:center;background:var(--rose);color:white;border-radius:50%;font:bold 15px/1.6 Arial}
+li:before{width:1.6em}
+aside,blockquote{background:#eaf2ed;border-radius:10px;color:#335855;padding:14px 19px;margin:16px 0 0}
+blockquote{background:#fff;border:1px solid var(--line);color:#1b3739}
+.cta{display:inline-block;background:#17494b;text-decoration:none;border-radius:24px;padding:8px 18px;color:white;margin:6px 0}
+dt{font-weight:650;margin-top:13px}dd{margin:0}
+footer{padding:32px 0 65px}
+@media screen and (max-width:610px){nav{grid-template-columns:1fr}header{padding:24px 0}html{font-size:15px}section{padding:24px 0}.bar div{gap:14px}.mark{outline-width:1.5px;border-radius:4px}.mark i{font-size:clamp(10px,3.1cqw,15px)}}
+@page{size:A4;margin:15mm 15mm 16mm;@bottom-right{content:"杏序   /   PetalLesson      " counter(page) "   /   " counter(pages);font:9pt Georgia,serif;color:#4b6b68}}
+@media print{
+html{background:white;font-size:10.2pt;line-height:1.65;print-color-adjust:exact}
+header,main{width:100%}header{padding-top:12mm}h1{font-size:31pt}h2{font-size:20pt;margin-top:0}
+figure{width:min(var(--size),148mm);margin:5mm auto}
+section{break-before:page;padding:0;border:0}
+.bar,footer{display:none}header:after{content:"xiajiadi.github.io/petal-lesson/";display:block;margin-top:2em;color:#345c5c;font:italic 12pt Georgia}li{margin:2mm 0}li:before{font-size:10pt}nav{display:block}nav a{padding:8px 0}nav a::after{content:attr(data-page);margin-left:auto;font:italic 11pt Georgia}
+}
+</style>
+</head>
+<body id="top">
+<header><a href="../" target="_blank" rel="noopener">杏序　PetalLesson</a><i>✦</i>使用手册
+<h1>从一句想法，到一堂课</h1>
+<p>用一盏灯和一只白球，带六年级的孩子认识月相。跟着图中的红色序号，先试一份示例，再做自己的设计。</p>
+<nav aria-label="手册目录">
+<a data-page="02" href="#start"><b>01</b>从一份能下载的示例开始</a>
+<a data-page="03" href="#key"><b>02</b>连接 DeepSeek</a>
+<a data-page="04" href="#service"><b>03</b>选用其他模型服务</a>
+<a data-page="05" href="#compose"><b>04</b>上传资料，写下第一句话</a>
+<a data-page="06" href="#methods"><b>05</b>根据教学任务切换方法</a>
+<a data-page="07" href="#workspace"><b>06</b>边聊边看，下载 Word</a>
+<a data-page="08" href="#select"><b>07</b>先问一问，再决定要不要改</a>
+<a data-page="09" href="#queue"><b>08</b>生成中再想到一件事</a>
+<a data-page="10" href="#compare"><b>09</b>逐处核对改了什么</a>
+<a data-page="11" href="#trial"><b>10</b>把设计带进课堂之前</a>
+<a data-page="12" href="#history"><b>11</b>找回对话与常见问题</a>
+</nav></header>
+<div class="bar"><div><a href="#top">↑ 目录</a><a href="../#sample" target="_blank" rel="noopener">翻阅示例 ↗</a><a class="standalone" href="./index.html" target="_blank" rel="noopener">单独打开 ↗</a><a href="./PetalLesson.pdf" download="杏序使用手册.pdf">下载 PDF ↓</a></div></div>
+<main>
+<section id="start">
+<h2><span>01</span>从一份能下载的示例开始</h2>
+<p>第一次来，可以先体验完整流程。示例不会调用模型，下载也无需密钥。</p>
+<figure style="--size:1240px"><div class="frame">
+<img src="./start.jpg" alt="从一份能下载的示例开始，图中 3 个编号对应下方步骤" width="1240" height="774" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark bottom" style="left:41.69%;top:79.46%;width:16.61%;height:4.65%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:85.89%;top:2.71%;width:11.61%;height:5.68%"><i>2</i></span>
+<span aria-hidden="true" class="mark left" style="left:19.52%;top:57.24%;width:60.97%;height:19.90%"><i>3</i></span>
+</div></figure>
+<ol>
+<li>点「翻阅示例《月相变化》」。打开文档后，试着找到学生学习单、前测和后测。点左上角的杏序标志回到首页。</li>
+<li>要生成自己的设计，点「填写 API Key」。已有密钥可直接粘贴。没有密钥，先按下一节获取。</li>
+<li>从输入框开始对话。桌面端按 Enter 发送，Shift + Enter 换行。手机上点右下角的箭头。</li>
+</ol>
+<a class="cta" href="../#sample" target="_blank" rel="noopener">打开月相示例 ↗</a>
+</section>
+<section id="key">
+<h2><span>02</span>连接 DeepSeek</h2>
+<p>API Key 是模型服务商发给你的访问密钥。准备好自己的密钥后，只需粘贴一次。</p>
+<figure style="--size:586px"><div class="frame">
+<img src="./key.jpg" alt="连接 DeepSeek，图中 4 个编号对应下方步骤" width="586" height="395" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark left" style="left:17.92%;top:46.08%;width:24.57%;height:6.33%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:17.92%;top:30.38%;width:64.16%;height:14.18%"><i>2</i></span>
+<span aria-hidden="true" class="mark right" style="left:70.14%;top:71.14%;width:11.95%;height:11.65%"><i>3</i></span>
+<span aria-hidden="true" class="mark right" style="left:64.16%;top:46.08%;width:17.92%;height:6.33%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>点「获取 DeepSeek 密钥」，登录服务商平台，新建密钥并复制完整内容。聊天产品的登录密码不能填在这里。</li>
+<li>返回杏序，在钥匙图标旁粘贴。点眼睛可以临时核对，确认后再点一次隐藏。请勿把密钥发进聊天框。</li>
+<li>点「完成」。杏序读取账户可用的模型列表，自动选择模型。若先写了需求，按钮显示「保存并发送」，点击后会立即发出消息。</li>
+<li>使用其他厂商时再展开「其他服务配置」。使用 DeepSeek 的老师可以直接跳到第 4 节。</li>
+</ol>
+<a class="cta" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">前往 DeepSeek 密钥页 ↗</a><aside>密钥仅在当前页面使用。刷新、关闭或另开页面后需重新填写。服务商按实际调用计费，生成完整设计会调用多次。</aside>
+</section>
+<section id="service">
+<h2><span>03</span>选用其他模型服务</h2>
+<p>这一节可以跳过。这里选择的是回答问题的模型，教学设计方法在输入框下方切换。</p>
+<figure style="--size:586px"><div class="frame">
+<img src="./service.jpg" alt="选用其他模型服务，图中 4 个编号对应下方步骤" width="586" height="562" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark right" style="left:17.92%;top:25.44%;width:64.16%;height:8.90%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:17.92%;top:51.07%;width:64.16%;height:9.96%"><i>2</i></span>
+<span aria-hidden="true" class="mark left" style="left:17.92%;top:39.32%;width:64.16%;height:9.61%"><i>3</i></span>
+<span aria-hidden="true" class="mark right" style="left:70.14%;top:79.89%;width:11.95%;height:8.19%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>打开「模型服务」，选择 OpenRouter、OpenAI、通义千问或硅基流动。预设服务会自动填写接口地址。</li>
+<li>在钥匙图标旁粘贴所选平台的密钥。更换服务时请检查密钥与服务商是否一致。</li>
+<li>点「读取列表」，从「模型名」选择可用模型。服务没有开放列表时，可按服务商的控制台填写准确的模型标识。</li>
+<li>点「完成」。先发一句简短的问题确认能正常回复，再上传教材。</li>
+</ol>
+<aside>自定义服务需填写兼容 OpenAI 的 HTTPS 基础地址，并允许浏览器直连。只连接自己信任的服务。服务商将接收发出的内容和相关材料。</aside>
+</section>
+<section id="compose">
+<h2><span>04</span>上传资料，写下第一句话</h2>
+<p>可以只输入一句话，也可以把教材、课时限制和已经完成的部分一起交给杏序。</p>
+<figure style="--size:930px"><div class="frame">
+<img src="./compose.jpg" alt="上传资料，写下第一句话，图中 5 个编号对应下方步骤" width="930" height="312" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark left" style="left:11.29%;top:55.77%;width:11.61%;height:14.10%"><i>1</i></span>
+<span aria-hidden="true" class="mark right" style="left:11.29%;top:18.91%;width:24.30%;height:11.54%"><i>2</i></span>
+<span aria-hidden="true" class="mark right" style="left:11.29%;top:32.37%;width:77.42%;height:21.79%"><i>3</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:24.30%;top:55.77%;width:15.16%;height:14.10%"><i>4</i></span>
+<span aria-hidden="true" class="mark right" style="left:83.44%;top:55.13%;width:5.27%;height:15.71%"><i>5</i></span>
+</div></figure>
+<ol>
+<li>点「上传资料」或把文件拖进页面。支持 PDF、DOCX、PPTX、TXT、Markdown、JPG、PNG 和 WebP。每份设计最多 16 份资料，其中图片最多 6 张，单文件不超过 100 MB。</li>
+<li>文件名出现后，点它预览原文，点旁边的 × 移除未发送的文件。长教材会选取相关段落，写出章名、节名或关键词更容易找准。</li>
+<li>写清对象、主题、时间、资源和希望拿到的成果。只发资料时会先概括内容。要直接出稿，请明确说「给我完整的教学系统设计」。</li>
+<li>默认采用迪克与凯瑞。若只想推进一步，可写「已完成教学分析。只做学习者与情境分析，等我确认再继续」。</li>
+<li>点向上箭头发送。杏花转动时可查看当前进度。生成完成后，对话中会出现可再次打开的文档卡片。</li>
+</ol>
+<blockquote>用一只白球和一盏灯，给六年级设计一堂 40 分钟的科学课，让学生能用两次观察解释月相变化。给我完整的教学系统设计和 Word 试卷。</blockquote><aside>先去除学生姓名、学号、联系方式等信息。扫描版 PDF 读不出文字时，单独上传需要分析的清晰页面图片，并选择支持读图的模型。</aside>
+</section>
+<section id="methods">
+<h2><span>05</span>根据教学任务切换方法</h2>
+<p>点输入框下方的书本图标。选择后看一眼输入框下的名称，下一次设计会按这个方法组织。</p>
+<figure style="--size:586px"><div class="frame">
+<img src="./methods.jpg" alt="根据教学任务切换方法，图中 4 个编号对应下方步骤" width="586" height="492" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark left" style="left:18.60%;top:24.80%;width:62.80%;height:14.84%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:18.60%;top:40.04%;width:62.80%;height:14.84%"><i>2</i></span>
+<span aria-hidden="true" class="mark left" style="left:18.60%;top:55.49%;width:62.80%;height:14.84%"><i>3</i></span>
+<span aria-hidden="true" class="mark left" style="left:18.60%;top:70.73%;width:62.80%;height:14.84%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>迪克与凯瑞　从学生最终要独立完成的任务出发，拆出从属技能、目标、测评、教学活动和修订方案。适合需要完整系统设计的课题。</li>
+<li>UbD 逆向设计　先确定学生将来能如何运用所学，再定评价证据，最后安排学习活动。适合围绕核心问题设计单元。</li>
+<li>ADDIE　从分析与设计走到材料开发、实施和评价。适合组织课程项目或教师培训。</li>
+<li>4C/ID　围绕完整的复杂任务安排练习，区分需要理解的原理、操作时的提示与专项训练。适合技能训练。</li>
+</ol>
+<aside>切换方法本身不会重写已有文档。要保留原主题改用另一种框架，可写「沿用这份课的年级和器材，按 UbD 重新做一份完整设计」。</aside>
+</section>
+<section id="workspace">
+<h2><span>06</span>边聊边看，下载 Word</h2>
+<p>打开文档后，左边继续对话，右边阅读。讨论、提问和肯定不应产生新版本。</p>
+<figure style="--size:1240px"><div class="frame">
+<img src="./workspace.jpg" alt="边聊边看，下载 Word，图中 4 个编号对应下方步骤" width="1240" height="774" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark top" style="left:1.13%;top:43.93%;width:33.71%;height:10.85%"><i>1</i></span>
+<span aria-hidden="true" class="mark right" style="left:35.40%;top:41.34%;width:1.21%;height:6.85%"><i>2</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:82.42%;top:1.16%;width:5.32%;height:5.94%"><i>3</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:87.98%;top:1.16%;width:10.89%;height:5.94%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>点对话里的文档卡片可以重新打开这版报告。左侧用滚轮或触控板翻阅消息，右侧独立滚动。点预览左上角 × 可以收起文档。</li>
+<li>左右拖动分隔线调整两栏宽度，双击复原。中间的小胶囊随对话滚动，上下拖动可以翻看消息。键盘聚焦分隔线后可用方向键操作。</li>
+<li>有课堂时间表的文稿会显示「试讲」。先查看课堂任务，再检查学生作品能否证明目标达成。</li>
+<li>点「下载 Word」保存当前预览版本。也可点对话卡片右侧的下载图标。导出文件保留流程图，正文为黑字，表格使用普通框线。</li>
+</ol>
+<aside>手机上文档会铺满屏幕。点预览左上角 × 回到对话，点文档卡片再打开。不要用浏览器刷新来切换两栏。</aside>
+</section>
+<section id="select">
+<h2><span>07</span>先问一问，再决定要不要改</h2>
+<p>只想听意见，直接发问。明确要改一处时，先引用那一处，可以减少误改。</p>
+<figure style="--size:789px"><div class="frame">
+<img src="./select.jpg" alt="先问一问，再决定要不要改，图中 3 个编号对应下方步骤" width="789" height="774" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark left" style="left:66.41%;top:1.29%;width:5.58%;height:5.68%"><i>1</i></span>
+<span aria-hidden="true" class="mark top" style="left:5.20%;top:75.45%;width:89.23%;height:4.78%"><i>2</i></span>
+<span aria-hidden="true" class="mark right" style="left:37.77%;top:91.21%;width:17.24%;height:5.43%"><i>3</i></span>
+</div></figure>
+<ol>
+<li>点右上角的「选取段落修改」图标。也可以直接用鼠标划选正文中的字句。</li>
+<li>点目标段落或表格单元格，确认出现选中边框。要修改整节，可以直接点章节标题右边的铅笔。</li>
+<li>点「修改选中内容」，在输入框上方核对版本与引用文字，再说具体要求。点引用旁的 × 可撤掉引用。</li>
+</ol>
+<dl><dt>只讨论</dt><dd>“这段教学目的和课堂终点目标有什么区别？先别改。”</dd><dt>局部修改</dt><dd>“把这段改成一句话，保留学习者、情境、工具和最终行为。”</dd><dt>整份重做</dt><dd>“把 40 分钟改成 30 分钟，按新时长重新生成整份设计，并同步更新活动、学习单和评价。”</dd></dl>
+</section>
+<section id="queue">
+<h2><span>08</span>生成中再想到一件事</h2>
+<p>输入新消息后，发送区会多出「排队」和「插入」。两者对当前任务的影响不同。</p>
+<figure style="--size:448px"><div class="frame">
+<img src="./queue.jpg" alt="生成中再想到一件事，图中 4 个编号对应下方步骤" width="448" height="284" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark top" style="left:68.75%;top:78.17%;width:14.29%;height:10.92%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:58.93%;top:78.52%;width:8.48%;height:10.56%"><i>2</i></span>
+<span aria-hidden="true" class="mark top" style="left:7.14%;top:30.28%;width:85.27%;height:8.45%"><i>3</i></span>
+<span aria-hidden="true" class="mark top" style="left:83.93%;top:76.41%;width:9.15%;height:14.44%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>排队　让当前任务先做完，接着处理新消息。桌面端按 Enter 即可。想在文档完成后再问一个问题，用这个选项。</li>
+<li>插入　立即停止本轮调用，把补充要求合并进当前请求后重新开始。桌面端按 Ctrl 或 ⌘ 加 Enter。已产生的用量仍可能计费。</li>
+<li>队列会显示在输入框上方。折箭头可插入当前任务，铅笔可取回编辑，× 可移除。多条消息时，上箭头能把后面的消息移到队首。</li>
+<li>点方形停止键中止当前任务。停止或发生错误时，队列会暂停。检查输入框和密钥后，可点「继续队列」。</li>
+</ol>
+<aside>插入适合“刚才忘说全班只有一盏灯”。排队适合“等你写好，再告诉我哪道题最能判断是否学会”。刷新和关闭页面不会保留等待中的队列。</aside>
+</section>
+<section id="compare">
+<h2><span>09</span>逐处核对改了什么</h2>
+<p>同一份设计有两版以上时，预览工具栏里会显示版本菜单和差异按钮。</p>
+<figure style="--size:787px"><div class="frame">
+<img src="./compare.jpg" alt="逐处核对改了什么，图中 4 个编号对应下方步骤" width="787" height="475" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark bottom" style="left:7.50%;top:3.16%;width:9.78%;height:7.16%"><i>1</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:61.63%;top:2.95%;width:4.57%;height:7.58%"><i>2</i></span>
+<span aria-hidden="true" class="mark top" style="left:5.46%;top:46.74%;width:88.44%;height:9.47%"><i>3</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:5.46%;top:56.63%;width:88.44%;height:9.47%"><i>4</i></span>
+</div></figure>
+<ol>
+<li>点「第 2 版」等版本名称，选择想查看的稿件。要在旧稿上改一段，切到旧稿后选中原文再发送。</li>
+<li>点分支形的「对比上一版」图标。对照标题会注明比较的两个版本。再点一次回到文档。</li>
+<li>带减号和删除线的是改前内容。先看是否误删教学条件、目标编号或已确认的事实。</li>
+<li>带加号的是改后内容。检查题干变化有没有影响参考答案、分值和试卷细目，再决定下载哪一版。</li>
+</ol>
+<aside>只修改选区时，其他段落不会自动重写。若改动涉及全课目标、时间或多张表，请明确要求同步重做。旧版本可以继续查看和下载。</aside>
+</section>
+<section id="trial">
+<h2><span>10</span>把设计带进课堂之前</h2>
+<p>在文档预览中点「试讲」。可以把它当作一套逐段翻看的课堂提示卡。</p>
+<figure style="--size:960px"><div class="frame">
+<img src="./trial.jpg" alt="把设计带进课堂之前，图中 3 个编号对应下方步骤" width="960" height="547" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark left" style="left:10.94%;top:22.67%;width:78.13%;height:7.31%"><i>1</i></span>
+<span aria-hidden="true" class="mark left" style="left:10.94%;top:31.81%;width:78.13%;height:45.52%"><i>2</i></span>
+<span aria-hidden="true" class="mark right" style="left:78.85%;top:79.16%;width:10.21%;height:8.41%"><i>3</i></span>
+</div></figure>
+<ol>
+<li>点上方的时间段，直接跳到某个环节。先确认开场和收尾给学生留下了足够的作答时间。</li>
+<li>逐项核对教师提问、学生活动和反馈。能看到「查看对应的绩效目标」时，展开检查学生作品是否足以说明目标达成。</li>
+<li>点「下一环节」或按左右方向键切换，按 Esc 退出。回到预览后下载 Word。</li>
+</ol>
+<aside>打印前把学生学习单、入门测试、前测、后测与教师答案分别核对。复算题目数据，确认学生用页没有提前给出答案。实际试用后再填写观察记录。</aside>
+</section>
+<section id="history">
+<h2><span>11</span>找回对话与常见问题</h2>
+<p>工作台左上角的三个图标可以管理对话和连接。手机上可能只显示图标。</p>
+<figure style="--size:444px"><div class="frame">
+<img src="./history.jpg" alt="找回对话与常见问题，图中 3 个编号对应下方步骤" width="444" height="216" loading="lazy" decoding="async">
+<span aria-hidden="true" class="mark bottom" style="left:79.50%;top:8.33%;width:8.11%;height:16.67%"><i>1</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:70.72%;top:8.33%;width:8.11%;height:16.67%"><i>2</i></span>
+<span aria-hidden="true" class="mark bottom" style="left:88.29%;top:8.33%;width:8.11%;height:16.67%"><i>3</i></span>
+</div></figure>
+<ol>
+<li>时钟图标打开历史记录。点标题重新打开对话和资料。删除时需要再次确认，请先下载要保留的文件。</li>
+<li>方框里的铅笔用于新建设计。换课题或不同班级时，可从这里开始，避免沿用上一课的资料。</li>
+<li>钥匙或对勾图标用于查看连接、换服务或移除密钥。历史记录存在当前浏览器，不能跨设备同步。清除站点数据也会清除本地记录。</li>
+</ol>
+<dl><dt>一直没有结果</dt><dd>先看左侧进度。完整设计要分多次生成。若卡在同一步，可点停止，核对网络、服务商余额和模型权限，再用短消息测试。避免连续重复发送。</dd><dt>找不到刚才的文件</dt><dd>打开浏览器下载记录，按课题名查找。下载前先在版本菜单中确认要保存的稿件。</dd><dt>材料没有读对</dt><dd>点附件名查找关键原文。正文过长时，请指出章节并补充关键段落。读图失败时改传可复制的文字。</dd><dt>找不到密钥入口</dt><dd>回到对话页，检查顶部的钥匙或对勾。刷新后需要重新填写。密钥错误时请确认没有粘贴空格或使用其他平台的密钥。</dd></dl>
+</section>
+<footer><a href="#top">回到目录</a>　·　<a href="../" target="_blank" rel="noopener">打开杏序工作台 ↗</a></footer>
+</main></body></html>

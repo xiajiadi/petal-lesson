@@ -1,7 +1,7 @@
 import { Select } from '@base-ui/react/select'
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Check, ChevronDown } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
 export function Choice({
   label,
@@ -106,7 +106,30 @@ function clamp(percent: number) {
   const max = Math.max(min, Math.min(74, 100 - 45400 / window.innerWidth))
   return Math.min(max, Math.max(min, percent))
 }
-export function Splitter() {
+export function Splitter({ thread }: { thread: RefObject<HTMLDivElement | null> }) {
+  const grip = useRef<HTMLElement>(null)
+  const drag = useRef<{ x: number; y: number; scroll: number; axis?: 'width' | 'scroll' } | null>(null)
+  useLayoutEffect(() => {
+    const pane = thread.current,
+      handle = grip.current
+    if (!pane || !handle) return
+    const sync = () => {
+      const range = pane.scrollHeight - pane.clientHeight
+      const offset = range > 0 ? Math.max(0, Math.min(1, pane.scrollTop / range)) : 0.5
+      const travel = Math.max(0, pane.clientHeight - 64)
+      handle.style.top =
+        pane.getBoundingClientRect().top + pane.clientHeight / 2 + (offset - 0.5) * travel + 'px'
+    }
+    const size = new ResizeObserver(sync)
+    size.observe(pane)
+    if (pane.firstElementChild) size.observe(pane.firstElementChild)
+    pane.addEventListener('scroll', sync, { passive: true })
+    sync()
+    return () => {
+      size.disconnect()
+      pane.removeEventListener('scroll', sync)
+    }
+  }, [thread])
   const [ratio, resize] = useState(() => {
     try {
       return clamp(Number(localStorage.getItem(splitKey)) || 36)
@@ -139,22 +162,46 @@ export function Splitter() {
       aria-valuemin={Math.round(clamp(0))}
       aria-valuemax={Math.round(clamp(100))}
       className="splitter"
-      title="拖动调整宽度 · 双击复原"
+      title="左右调宽度 · 上下滚动对话 · 双击复原"
+      onWheel={(e) => {
+        if (thread.current && !e.ctrlKey) thread.current.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1)
+      }}
       ref={(node) => {
         node?.parentElement?.style.setProperty('--chat', ratio + '%')
       }}
       onPointerDown={(e) => {
         if (e.button !== 0) return
         e.preventDefault()
+        drag.current = { x: e.clientX, y: e.clientY, scroll: thread.current?.scrollTop ?? 0 }
         e.currentTarget.setPointerCapture(e.pointerId)
         e.currentTarget.classList.add('held')
       }}
       onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) set((e.clientX / window.innerWidth) * 100)
+        const d = drag.current,
+          pane = thread.current
+        if (!d || !pane || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const dx = Math.abs(e.clientX - d.x),
+          dy = e.clientY - d.y
+        if (!d.axis && Math.max(dx, Math.abs(dy)) < 4) return
+        d.axis ??= Math.abs(dy) > dx && pane.scrollHeight > pane.clientHeight ? 'scroll' : 'width'
+        if (d.axis === 'width') set((e.clientX / window.innerWidth) * 100)
+        else
+          pane.scrollTop =
+            d.scroll + (dy * (pane.scrollHeight - pane.clientHeight)) / Math.max(1, pane.clientHeight - 64)
       }}
-      onLostPointerCapture={(e) => e.currentTarget.classList.remove('held')}
+      onLostPointerCapture={(e) => {
+        drag.current = null
+        e.currentTarget.classList.remove('held')
+      }}
       onDoubleClick={() => set(36)}
       onKeyDown={(e) => {
+        if (thread.current && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) {
+          e.preventDefault()
+          thread.current.scrollTop +=
+            (e.key.endsWith('Up') ? -1 : 1) *
+            (e.key.startsWith('Page') ? thread.current.clientHeight * 0.85 : 54)
+          return
+        }
         const v = (
           { ArrowLeft: ratio - 2, ArrowRight: ratio + 2, Home: 0, End: 100, Enter: 36 } as Record<
             string,
@@ -167,7 +214,7 @@ export function Splitter() {
         }
       }}
     >
-      <i />
+      <i ref={grip} />
     </div>
   )
 }

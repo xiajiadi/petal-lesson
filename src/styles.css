@@ -614,6 +614,19 @@ strong {
 .thread {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
+}
+.thread,
+.paper .scroll {
+  scrollbar-width: none;
+}
+.thread::-webkit-scrollbar,
+.paper .scroll::-webkit-scrollbar {
+  display: none;
+}
+.thread:focus-visible {
+  outline: 2px solid #588681;
+  outline-offset: -2px;
 }
 .transcript {
   width: min(728px, calc(100% - 48px));
@@ -772,7 +785,6 @@ strong {
 }
 .scroll {
   overflow: auto;
-  scrollbar-width: thin;
 }
 .sheet {
   max-width: 840px;

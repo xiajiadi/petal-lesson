@@ -1,6 +1,6 @@
 import { Splitter } from './controls.tsx'
-import { revise, cells, type Quote, type Job } from './revisions.ts'
-import { client } from './provider.ts'
+import { cells, type Quote, type Job } from './revisions.ts'
+
 import { CornerDownLeft, ListPlus, ArrowUpToLine } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef } from 'react'
@@ -30,13 +30,20 @@ import { fresh, frameworks, latest, type Material, type Project, type Report } f
 import { readFile, accepts } from './files.ts'
 import { nameOf, type Connection } from './connection.ts'
 import { BadKey } from './provider.ts'
+import { smallTalk } from './conversation.ts'
 import { design } from './agent.ts'
 import { Flower, FrameworkList, KeyForm, Modal, Paper, Source, exportDoc } from './ui.tsx'
 import './styles.css'
 
 const db = createStore('dc-designer-v4', 'lessons')
 const demoQuestion = '用一只白球和一盏灯，给六年级设计一堂 40 分钟的科学课，让学生弄明白月亮为什么会有圆缺。'
-type Popup = 'key' | 'history' | 'model' | 'art' | null
+declare const __USER_GUIDE__: string
+const manual = __USER_GUIDE__
+  .replaceAll('src="./', 'src="./guide/')
+  .replaceAll('href="../', 'href="./')
+  .replace('href="./index.html"', 'href="./guide/index.html"')
+  .replace('href="./PetalLesson.pdf"', 'href="./guide/PetalLesson.pdf"')
+type Popup = 'guide' | 'key' | 'history' | 'model' | 'art' | null
 function App() {
   const [p, update] = useState<Project>(() => fresh())
   const [draft, write] = useState(''),
@@ -91,13 +98,24 @@ function App() {
     el.style.height = 'auto'
     el.style.height = Math.min(el.scrollHeight, 135) + 'px'
   }, [draft, preview])
+  const pinned = useRef(true)
   useEffect(() => {
     const el = thread.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el && pinned.current) el.scrollTop = el.scrollHeight
   }, [p, status, preview, error])
+  useEffect(() => {
+    const el = thread.current
+    if (!el) return
+    const track = () => {
+      pinned.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36
+    }
+    el.addEventListener('scroll', track, { passive: true })
+    return () => el.removeEventListener('scroll', track)
+  }, [empty])
   function reset(next = fresh(p.framework)) {
     if (location.hash === '#sample' && !next.messages.length)
       window.history.replaceState(null, '', location.pathname)
+    pinned.current = true
     setJobs([])
     cite(undefined)
     pause(false)
@@ -184,9 +202,9 @@ function App() {
       keyDialog(true)
       return
     }
-    const job: Job = { text: draft.trim() || '根据所附资料完成一份教学系统设计。', quote: quoted }
+    const job: Job = { text: draft.trim() || '请先看看这份资料，简要说说主要内容。', quote: quoted }
     if (stop.current) {
-      if (insert && !quoted) {
+      if (insert && !quoted && !smallTalk(job.text)) {
         interrupt.current = job
         stop.current.abort()
       } else
@@ -215,10 +233,11 @@ function App() {
       text: (job.quote ? '「' + job.quote.text.slice(0, 100) + '」\n' : '') + job.text,
       files: uploads.map((f) => f.name),
     }
+    pinned.current = true
     update({ ...next, messages: [...base.messages, sent] })
     let completed: Project | undefined
     try {
-      show(job.quote ? '按选区修订文档' : '整理设计要求')
+      show('正在思考')
       const editions = base.messages.flatMap((m) => (m.report ? [m.report] : []))
       if (job.follow && job.quote && job.quote.version !== editions.length - 1) {
         const from = editions[job.quote.version],
@@ -242,12 +261,20 @@ function App() {
       const selected = job.quote && editions[job.quote.version]
       if (job.quote && selected) sent.text = '「' + job.quote.text.slice(0, 100) + '」\n' + job.text
       if (job.quote && !selected) throw Error('没有找到选区所在的版本。')
-      const result =
-        job.quote && selected
-          ? await revise(client(secret, controller.signal), selected, job.quote, job.text)
-          : await design(next, job.text, secret, controller.signal, (s) => {
-              if (!controller.signal.aborted) show(s)
-            })
+      const result = await design(
+        next,
+        job.text,
+        secret,
+        controller.signal,
+        (s) => {
+          if (!controller.signal.aborted) show(s)
+        },
+        {
+          quote: job.quote,
+          report: selected ?? (preview && editions.includes(preview) && base === p ? preview : undefined),
+        },
+        uploads.length,
+      )
       controller.signal.throwIfAborted()
       completed = {
         ...next,
@@ -379,7 +406,7 @@ function App() {
           </div>
         </header>
         {!empty && (
-          <div className="thread" ref={thread}>
+          <div className="thread" ref={thread} tabIndex={0} role="region" aria-label="对话记录">
             <div className="transcript">
               {p.messages.map((m, i) => (
                 <article key={i} className={m.role}>
@@ -464,7 +491,7 @@ function App() {
                       <ArrowUpToLine />
                     </button>
                   )}
-                  {writing && !job.quote && (
+                  {writing && !job.quote && !smallTalk(job.text) && (
                     <button
                       aria-label="插入当前任务"
                       title="停止当前调用，合并这条要求重新生成"
@@ -567,7 +594,7 @@ function App() {
               </button>
               {writing && draft.trim() && (
                 <div className="during">
-                  {!quoted && (
+                  {!quoted && !smallTalk(draft) && (
                     <button
                       onClick={() => send(key, true)}
                       title="停止当前调用，合并补充要求重新生成，已产生的用量可能计费"
@@ -618,7 +645,15 @@ function App() {
               <span />
               文森特·梵高，1890
             </button>
-            <a className="guideLink" href="./guide/" target="_blank" rel="noreferrer">
+            <a
+              className="guideLink"
+              href="./guide/index.html"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                e.preventDefault()
+                open('guide')
+              }}
+            >
               使用指南
             </a>
             {document.fullscreenEnabled && (
@@ -638,7 +673,7 @@ function App() {
       </div>
       {preview && (
         <>
-          <Splitter />
+          <Splitter thread={thread} />
           <Paper
             quote={(q) => focus('', q)}
             r={preview}
@@ -720,6 +755,29 @@ function App() {
               </div>
             ))}
           </div>
+        </Modal>
+      )}
+      {popup === 'guide' && (
+        <Modal wide title="使用指南" close={() => open(null)}>
+          <iframe
+            className="manual"
+            title="杏序图文使用手册"
+            srcDoc={manual}
+            onLoad={(e) => {
+              const doc = e.currentTarget.contentDocument
+              if (!doc) return
+              doc.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') open(null)
+              })
+              doc.addEventListener('click', (ev) => {
+                const id = (ev.target as Element)?.closest('a')?.getAttribute('href')
+                if (id?.startsWith('#')) {
+                  ev.preventDefault()
+                  doc.getElementById(id.slice(1))?.scrollIntoView()
+                }
+              })
+            }}
+          />
         </Modal>
       )}
       {popup === 'art' && (
