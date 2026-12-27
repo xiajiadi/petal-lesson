@@ -1,4 +1,4 @@
-name: Publish DC Designer
+name: Publish PetalLesson
 on:
   push:
     branches: [master]

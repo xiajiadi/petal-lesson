@@ -5,7 +5,14 @@ export function decode(text: string) {
     return JSON.parse(text)
   } catch {
     try {
-      if (text.trim()) return JSON.parse(jsonrepair(text))
+      if (text.trim())
+        return JSON.parse(
+          jsonrepair(
+            text
+              .replace(/([。！？])"(reply|blueprint|brief|title|paragraphs|chapters)":/g, '$1","$2":')
+              .replace(/([^\\])"\s*"(\w+)"\s*:/g, '$1","$2":'),
+          ),
+        )
     } catch {
       /* Ask for a shorter section instead. */
     }
@@ -22,7 +29,13 @@ export function client(connection: Connection, signal: AbortSignal) {
     model,
     vision: service === 'DeepSeek' || service === 'OpenAI' || service === '自定义',
   }
-  return async function ask(system: string, data: unknown, limit: number, images: string[] = []) {
+  return async function ask(
+    system: string,
+    data: unknown,
+    limit: number,
+    images: string[] = [],
+    retry = true,
+  ): Promise<any> {
     if (images.length && !provider.vision)
       throw Error('此连接仅接收文字，请换用 DeepSeek 官方 Key 读图，或上传文字版资料')
     const text = JSON.stringify(data)
@@ -75,6 +88,17 @@ export function client(connection: Connection, signal: AbortSignal) {
       )
     const answer = (await res.json()).choices?.[0]
     if (answer?.finish_reason === 'length') throw new Incomplete('内容过长，模型没写完。请指定先做哪一部分。')
-    return decode(answer?.message?.content ?? '')
+    try {
+      return decode(answer?.message?.content ?? '')
+    } catch (error) {
+      if (!retry || !(error instanceof Incomplete)) throw error
+      return ask(
+        system + ' 上次返回的 JSON 无法解析，请检查分隔逗号、引号和换行。',
+        data,
+        limit,
+        images,
+        false,
+      )
+    }
   }
 }

@@ -87,6 +87,7 @@ export type Block = {
 }
 export type Chapter = { id: number; paragraphs: string[]; table?: string[][]; blocks?: Block[] }
 export type Report = {
+  basedOn?: number
   title: string
   subtitle: string
   framework: Framework

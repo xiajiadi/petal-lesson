@@ -1,3 +1,4 @@
+import { Choice, ModelEntry } from './controls.tsx'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowUpRight, ChevronDown, Eye, EyeOff, KeyRound } from 'lucide-react'
 import {
@@ -62,7 +63,7 @@ export function KeyForm({
         const ids = await listModels(endpoint, value)
         if (list) {
           options(ids)
-          choose(pickModel(target, ids) ?? ids[0] ?? '')
+          choose(pickModel(target, ids) ?? '')
           return
         }
         id = pickModel(target, ids) ?? ''
@@ -90,14 +91,16 @@ export function KeyForm({
       <fieldset disabled={busy}>
         {advanced && (
           <div className="extra">
-            <label>
+            <div className="labelChoose">
               模型服务
-              <select value={service} onChange={(e) => change(e.target.value as Service)}>
-                {Object.keys(presets).map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+              <Choice
+                label="模型服务"
+                options={Object.keys(presets).map((id) => ({ id, text: id }))}
+                value={service}
+                disabled={busy}
+                onChange={(v) => change(v as Service)}
+              />
+            </div>
             {service === '自定义' && (
               <label>
                 接口地址
@@ -113,25 +116,15 @@ export function KeyForm({
                 />
               </label>
             )}
-            <label>
+            <div className="labelChoose">
               模型名
-              <span>
-                <input
-                  list="ids"
-                  value={model}
-                  onChange={(e) => choose(e.target.value)}
-                  placeholder="输入模型 ID 或读取列表"
-                />
-                <datalist id="ids">
-                  {models.map((x) => (
-                    <option key={x} value={x} />
-                  ))}
-                </datalist>
+              <div className="modelEntry">
+                <ModelEntry models={models} value={model} set={choose} disabled={busy} />
                 <button type="button" onClick={() => submit(true)}>
                   读取列表
                 </button>
-              </span>
-            </label>
+              </div>
+            </div>
           </div>
         )}
         <label className="keyfield">

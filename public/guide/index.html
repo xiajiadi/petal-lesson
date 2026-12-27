@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>如何用杏序做教学系统设计 · 从教材到 Word、试卷与课堂试讲</title>
+    <meta
+      name="description"
+      content="以小学科学月相变化为例，介绍如何用杏序从教学目的出发，核对学生表现和测验，逐段改稿并下载 Word。"
+    />
+    <link rel="canonical" href="https://xiajiadi.github.io/petal-lesson/guide/" />
+    <link rel="icon" href="../mark.svg" />
+    <meta property="og:title" content="杏序使用指南 · 用一节月相课开始" />
+    <meta property="og:image" content="https://xiajiadi.github.io/petal-lesson/cover.jpg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #153d41;
+        background: #f7f9f6;
+        font:
+          16px/1.9 system-ui,
+          sans-serif;
+      }
+      header {
+        background:
+          linear-gradient(#0e363c52, #103e46ec),
+          url(../almond.webp) center 38% / cover;
+        color: #fff;
+        padding: 36px 6vw 50px;
+      }
+      header div,
+      main {
+        max-width: 720px;
+        margin: auto;
+      }
+      main {
+        padding: 16px 22px 80px;
+      }
+      h1 {
+        font:
+          600 clamp(29px, 5vw, 46px)/1.4 'Songti SC',
+          SimSun,
+          serif;
+        margin: 64px 0 0;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 35px 0 6px;
+      }
+      a {
+        color: #116465;
+        text-underline-offset: 5px;
+      }
+      header a {
+        color: white;
+        text-decoration: none;
+      }
+      blockquote {
+        border-left: 3px solid #84aaa4;
+        margin: 18px 0;
+        padding: 8px 18px;
+        background: #e7f0eb;
+      }
+      .button {
+        display: inline-block;
+        padding: 9px 21px;
+        border-radius: 24px;
+        background: #124b50;
+        color: white;
+        text-decoration: none;
+        margin: 16px 16px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a href="../">杏序　PetalLesson</a>
+        <h1>用一节月相课，走一遍教学设计</h1>
+      </div>
+    </header>
+    <main>
+      <p>先<a href="../#sample">翻开《月相变化》</a>。示例可直接试讲和下载，不用填写密钥。</p>
+      <h2>从学生的一个误解开始</h2>
+      <blockquote>
+        六年级学生说，月亮缺了一块，是因为地球挡住了它。全班只有一盏灯、一只白球。给我一份 40
+        分钟的教学系统设计。
+      </blockquote>
+      <p>
+        打开工作台，填入自己的 DeepSeek API
+        Key，把这句话放进输入框。若有教材，一起拖进来。长文档会按主题节选。要分析扫描页或已有的教学流程图，请单独上传清楚的图片，使用支持读图的服务。
+      </p>
+      <h2>先看学生留下了什么证据</h2>
+      <p>
+        默认的迪克与凯瑞模型把教学目的拆成几个步骤。翻到从属技能图，找出学生需要先会的动作，再检查练习和后测。比如，一道要求辨认月相名称的题，能证明学生理解亮面比例为什么变化吗？
+      </p>
+      <p>
+        想先确定迁移表现可以用 UbD，组织整门课程的开发可用 ADDIE，训练复杂技能可用
+        4C/ID。点击输入框下的模型名切换。
+      </p>
+      <h2>只改最需要的一处</h2>
+      <p>
+        用鼠标选中段落或表格中的文字，点“修改选中内容”。也可以点工具栏里的选取图标，再点某一段。在输入框里写“把这道题换成一个让孩子亲手验证的任务”。完成后点对比图标，看看新旧版本的区别。
+      </p>
+      <p>
+        生成途中，按回车可把下一条要求排队。选择“插入”会停止本轮并合并要求重新生成，已产生的用量仍可能计费。停止或报错会暂停后续消息。离开页面前请处理完队列。
+      </p>
+      <h2>带去课堂之前</h2>
+      <p>
+        点“试讲”按时间检查问题、作品和反馈。下载 Word
+        后，将学生学习单、前后测与教师答案分开打印。复核数据、学科事实、答案和课堂条件，试教后再填写观察记录。
+      </p>
+      <p>
+        对话与材料存在当前浏览器里，从历史记录可以删除。密钥刷新即清除。发送时，问题、上下文和相关资料交给所选服务，费用按服务商规则计算。请先移除学生身份信息。
+      </p>
+      <a class="button" href="../">开始设计</a
+      ><a href="https://github.com/xiajiadi/petal-lesson">访问开源仓库</a>
+    </main>
+  </body>
+</html>

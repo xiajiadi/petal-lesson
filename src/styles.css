@@ -373,8 +373,7 @@ textarea::placeholder {
   width: 21px;
   height: 21px;
 }
-.model .lucide:last-child,
-.version .lucide {
+.model .lucide:last-child {
   width: 14px;
 }
 .send {
@@ -770,22 +769,6 @@ strong {
 }
 .paperTools .primary {
   margin-left: auto;
-}
-.version {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.version select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
-}
-.version:focus-within {
-  outline: 2px solid #daac58;
 }
 .scroll {
   overflow: auto;
@@ -1434,8 +1417,7 @@ fieldset {
   font-size: 14px;
   color: var(--faint);
 }
-.extra input,
-.extra select {
+.extra input {
   width: 100%;
   margin-top: 6px;
   border-radius: 10px;

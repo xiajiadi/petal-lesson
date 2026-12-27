@@ -1,3 +1,7 @@
+import { Splitter } from './controls.tsx'
+import { revise, cells, type Quote, type Job } from './revisions.ts'
+import { client } from './provider.ts'
+import { CornerDownLeft, ListPlus, ArrowUpToLine } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef } from 'react'
 import { createStore, set, del, values } from 'idb-keyval'
@@ -50,6 +54,24 @@ function App() {
     [drag, hover] = useState(false)
   const [full, zoom] = useState(false)
   const stop = useRef<AbortController | null>(null)
+  const [quoted, cite] = useState<Quote>()
+  const [waiting, displayQueue] = useState<Job[]>([])
+  const jobs = useRef<Job[]>([])
+  function setJobs(next: Job[]) {
+    jobs.current = next
+    displayQueue(next)
+  }
+  const interrupt = useRef<Job | undefined>(undefined)
+  const [paused, pause] = useState(false)
+  const writing = !!stop.current
+  useEffect(() => {
+    const fail = () => {
+      warn('Word 导出失败，请检查网络后重试。')
+      if (matchMedia('(max-width: 900px)').matches) view(undefined)
+    }
+    window.addEventListener('export-failed', fail)
+    return () => window.removeEventListener('export-failed', fail)
+  }, [])
   const input = useRef<HTMLTextAreaElement>(null),
     picker = useRef<HTMLInputElement>(null),
     thread = useRef<HTMLDivElement>(null)
@@ -76,6 +98,9 @@ function App() {
   function reset(next = fresh(p.framework)) {
     if (location.hash === '#sample' && !next.messages.length)
       window.history.replaceState(null, '', location.pathname)
+    setJobs([])
+    cite(undefined)
+    pause(false)
     update(next)
     write('')
     attach([])
@@ -149,62 +174,120 @@ function App() {
     open('key')
     warn('')
   }
-  async function send(secret = key) {
-    if (busy || (!draft.trim() && !files.length)) return
-    if (/sk-(?:or-v1-)?[\w-]{24,}/.test(draft)) {
-      warn('请用右上角的钥匙填写密钥，确认正文没有密钥后再发送。')
+  function send(secret = key, insert = false) {
+    if ((!draft.trim() && !files.length) || (!writing && busy)) return
+    if (/sk-(?:or-v1-)?[\w-]{24,}/.test(draft) || (secret && draft.includes(secret.key))) {
+      warn('请先从文字中删除 API Key。')
       return
     }
     if (!secret) {
       keyDialog(true)
       return
     }
-    if (draft.includes(secret.key)) {
-      warn('请先从文字中删除 API Key。')
-      return
+    const job: Job = { text: draft.trim() || '根据所附资料完成一份教学系统设计。', quote: quoted }
+    if (stop.current) {
+      if (insert && !quoted) {
+        interrupt.current = job
+        stop.current.abort()
+      } else
+        setJobs([...jobs.current, { ...job, follow: !!quoted && quoted.version === versions.length - 1 }])
+    } else {
+      void run(p, secret, job, files)
+      attach([])
     }
-    const text = draft.trim() || '根据所附资料完成一份教学系统设计。'
-    const next: Project = { ...p, materials: [...p.materials, ...files] }
-    const saved = draft,
-      controller = new AbortController()
+    write('')
+    cite(undefined)
+  }
+  function take(i: number) {
+    const job = jobs.current[i]
+    setJobs(jobs.current.filter((_, n) => n !== i))
+    return job
+  }
+  async function run(base: Project, secret: Connection, job: Job, uploads: Material[] = []) {
+    if (stop.current) return
+    pause(false)
+    const controller = new AbortController()
     stop.current = controller
     warn('')
-    write('')
-    attach([])
-    const sent = { role: 'user' as const, text, files: files.map((f) => f.name) }
-    update({ ...next, messages: [...p.messages, sent] })
+    const next = { ...base, materials: [...base.materials, ...uploads] }
+    const sent = {
+      role: 'user' as const,
+      text: (job.quote ? '「' + job.quote.text.slice(0, 100) + '」\n' : '') + job.text,
+      files: uploads.map((f) => f.name),
+    }
+    update({ ...next, messages: [...base.messages, sent] })
+    let completed: Project | undefined
     try {
-      const result = await design(next, text, secret, controller.signal, show)
-      controller.signal.throwIfAborted()
-      const done: Project = {
-        ...next,
-        updated: Date.now(),
-        messages: [...p.messages, sent, { role: 'assistant', ...result }],
+      show(job.quote ? '按选区修订文档' : '整理设计要求')
+      const editions = base.messages.flatMap((m) => (m.report ? [m.report] : []))
+      if (job.follow && job.quote && job.quote.version !== editions.length - 1) {
+        const from = editions[job.quote.version],
+          to = editions.at(-1)!
+        const left = cells(from),
+          right = cells(to)
+        if (
+          from.framework !== to.framework ||
+          job.quote.paths.some((p) => !right.has(p) || right.get(p)?.label !== left.get(p)?.label)
+        )
+          throw Error('队列中的选区已移动，请在最新版本重新选取。')
+        job = {
+          ...job,
+          quote: {
+            ...job.quote,
+            version: editions.length - 1,
+            text: job.quote.paths.map((p) => right.get(p)!.value).join('\n'),
+          },
+        }
       }
-      keep(done)
+      const selected = job.quote && editions[job.quote.version]
+      if (job.quote && selected) sent.text = '「' + job.quote.text.slice(0, 100) + '」\n' + job.text
+      if (job.quote && !selected) throw Error('没有找到选区所在的版本。')
+      const result =
+        job.quote && selected
+          ? await revise(client(secret, controller.signal), selected, job.quote, job.text)
+          : await design(next, job.text, secret, controller.signal, (s) => {
+              if (!controller.signal.aborted) show(s)
+            })
+      controller.signal.throwIfAborted()
+      completed = {
+        ...next,
+        framework: result.report?.framework ?? next.framework,
+        updated: Date.now(),
+        messages: [...base.messages, sent, { role: 'assistant', ...result }],
+      }
+      keep(completed)
       if (result.report) view(result.report)
     } catch (e) {
-      update(p)
-      write(saved)
-      attach(files)
-      if (!controller.signal.aborted) {
-        if (e instanceof BadKey) {
-          unlock(undefined)
-          queue(true)
-          open('key')
+      update(base)
+      if (!interrupt.current) {
+        write((current) => (current ? job.text + '\n' + current : job.text))
+        cite(job.quote)
+        attach(uploads)
+        pause(true)
+        if (!controller.signal.aborted) {
+          if (e instanceof BadKey) {
+            unlock(undefined)
+            queue(true)
+            open('key')
+          }
+          warn(e instanceof Error ? e.message : '生成中断，请再试一次。')
         }
-        warn(e instanceof Error ? e.message : '生成中断，请再试一次。')
       }
     } finally {
       controller.abort()
       stop.current = null
       show('')
+      const urgent = interrupt.current
+      interrupt.current = undefined
+      if (urgent)
+        void run(base, secret, { text: job.text + '\n补充要求：' + urgent.text, quote: job.quote }, uploads)
+      else if (completed && jobs.current.length) void run(completed, secret, take(0))
     }
   }
-  function focus(text: string) {
-    if (busy) return
+  function focus(text: string, selection?: Quote) {
     if (matchMedia('(max-width: 900px)').matches) view(undefined)
-    write(text + draft)
+    cite(selection)
+    write((current) => text + current)
     setTimeout(() => {
       input.current?.focus()
       input.current?.setSelectionRange(99999, 99999)
@@ -252,14 +335,15 @@ function App() {
         <header className="top">
           <button
             className="brand"
-            aria-label="DC Designer 首页"
+            aria-label="杏序 PetalLesson 首页"
             disabled={busy}
             onClick={() => {
               if (!empty) reset()
             }}
           >
             <Flower />
-            DC Designer
+            <span>杏序</span>
+            <em>PetalLesson</em>
           </button>
           <div className="actions">
             {!empty && (
@@ -359,7 +443,66 @@ function App() {
               </button>
             </div>
           )}
+          {waiting.length > 0 && (
+            <div className="pendingList">
+              <div className="queueHeader">
+                {paused ? '队列已暂停' : '接下来'} · {waiting.length}
+                {paused && key && <button onClick={() => void run(p, key, take(0))}>继续队列</button>}
+              </div>
+              {waiting.map((job, i) => (
+                <div key={i} className="pendingJob">
+                  <span title={job.text}>
+                    {job.quote ? '选区 · ' : ''}
+                    {job.text}
+                  </span>
+                  {i > 0 && (
+                    <button
+                      aria-label="移到队首"
+                      title="移到队首"
+                      onClick={() => setJobs([job, ...waiting.filter((x) => x !== job)])}
+                    >
+                      <ArrowUpToLine />
+                    </button>
+                  )}
+                  {writing && !job.quote && (
+                    <button
+                      aria-label="插入当前任务"
+                      title="停止当前调用，合并这条要求重新生成"
+                      onClick={() => {
+                        interrupt.current = take(i)
+                        stop.current?.abort()
+                      }}
+                    >
+                      <CornerDownLeft />
+                    </button>
+                  )}
+                  <button
+                    aria-label="编辑排队消息"
+                    onClick={() => {
+                      take(i)
+                      focus(job.text, job.quote)
+                    }}
+                  >
+                    <SquarePen />
+                  </button>
+                  <button aria-label="移出队列" onClick={() => take(i)}>
+                    <X />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="composer">
+            {quoted && (
+              <div className="quotation">
+                <span>
+                  第 {quoted.version + 1} 版 · {quoted.text}
+                </span>
+                <button aria-label="移除引用" onClick={() => cite(undefined)}>
+                  <X />
+                </button>
+              </div>
+            )}
             {files.length > 0 && <div className="files">{files.map((f, i) => fileTag(f, i, true))}</div>}
             <textarea
               rows={1}
@@ -367,12 +510,12 @@ function App() {
               value={draft}
               onChange={(e) => write(e.target.value)}
               aria-label="教学设计需求"
-              disabled={busy}
+              disabled={busy && !writing}
               placeholder={
                 empty
                   ? '说说你的想法，或把教材拖到这里…'
                   : busy
-                    ? '正在处理…'
+                    ? '继续输入，回车排队，Ctrl + 回车插入…'
                     : '继续提问，或告诉我哪里需要调整…'
               }
               onKeyDown={(e) => {
@@ -384,7 +527,7 @@ function App() {
                   matchMedia('(pointer:fine)').matches
                 ) {
                   e.preventDefault()
-                  void send()
+                  send(key, e.ctrlKey || e.metaKey)
                 }
               }}
               onPaste={(e) => {
@@ -422,6 +565,22 @@ function App() {
                 {frameworks[p.framework].name}
                 <ChevronDown />
               </button>
+              {writing && draft.trim() && (
+                <div className="during">
+                  {!quoted && (
+                    <button
+                      onClick={() => send(key, true)}
+                      title="停止当前调用，合并补充要求重新生成，已产生的用量可能计费"
+                    >
+                      插入
+                    </button>
+                  )}
+                  <button onClick={() => send()} title="等当前任务完成后发送">
+                    <ListPlus />
+                    排队
+                  </button>
+                </div>
+              )}
               {busy ? (
                 <button
                   className="send"
@@ -459,6 +618,9 @@ function App() {
               <span />
               文森特·梵高，1890
             </button>
+            <a className="guideLink" href="./guide/" target="_blank" rel="noreferrer">
+              使用指南
+            </a>
             {document.fullscreenEnabled && (
               <button
                 className="icon"
@@ -475,15 +637,19 @@ function App() {
         )}
       </div>
       {preview && (
-        <Paper
-          r={preview}
-          versions={versions}
-          choose={view}
-          close={() => view(undefined)}
-          edit={focus}
-          files={p.materials}
-          inspect={inspect}
-        />
+        <>
+          <Splitter />
+          <Paper
+            quote={(q) => focus('', q)}
+            r={preview}
+            versions={versions}
+            choose={view}
+            close={() => view(undefined)}
+            edit={focus}
+            files={p.materials}
+            inspect={inspect}
+          />
+        </>
       )}
       {drag && (
         <div className="drop">
@@ -571,3 +737,4 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)
+import './workspace.css'

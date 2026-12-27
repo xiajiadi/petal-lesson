@@ -14,7 +14,7 @@ const table = (name) => sections.find((b) => b.title === name).table
 test('Exam blueprints cover all targets, have distinct student and teacher pages and correct totals', () => {
   assert.equal(sample.chapters.length, 10)
   const post = table('后测双向细目表').slice(1)
-  const pre = table('前测双向细目表').slice(1)
+  const pre = table('入门技能双向细目表').slice(1)
   assert.equal(pre.length, 6)
   assert.equal(post.length, 10)
   assert.equal(
@@ -28,8 +28,8 @@ test('Exam blueprints cover all targets, have distinct student and teacher pages
   const targetIDs = post.flatMap((r) => r[1].split('、'))
   assert.equal(new Set(targetIDs).size, 17)
   for (const t of targetIDs) assert.equal(sections.filter((b) => b.title.startsWith(t + '　')).length, 2)
-  assert.equal(sections.filter((b) => b.exam).length, 18)
-  assert.equal(table('前测参考答案与评分').length, 7)
+  assert.equal(sections.filter((b) => b.exam).length, 19)
+  assert.equal(table('入门技能参考答案与评分').length, 7)
   assert.equal(table('后测参考答案与评分').length, 11)
   for (const block of sections)
     if (block.table) assert.ok(block.table.every((row) => row.length === block.table[0].length))

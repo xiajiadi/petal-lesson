@@ -3,7 +3,7 @@ import type { Diagram } from './models.ts'
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 export function chart(d: Diagram) {
   const w = 1200,
-    h = d.detail ? 1090 : 342
+    h = d.detail ? 1190 : 610
   const items: string[] = []
   function box(
     x: number,
@@ -65,6 +65,36 @@ export function chart(d: Diagram) {
         arrow('M' + (x + 130) + ' ' + (j === 0 ? 312 : y - 40) + ' V' + (y - 6))
         box(x, y, 260, 108, i + 1 + '.' + (j + 1) + ' ' + s, '#e1ecfc', '#162f51', 24)
       })
+  }
+  if (d.detail) {
+    items.push(
+      '<line x1="20" x2="1180" y1="1105" y2="1105" stroke="#3b6085" stroke-width="2" stroke-dasharray="11 9"/>',
+    )
+    for (let i = 0; i < d.groups.length; i++) {
+      const refs = d.groups[i].steps.map((_, n) => 'E' + (i + 1) + '.' + (n + 1))
+      items.push(
+        '<text x="' +
+          (150 + i * 300) +
+          '" y="1152" fill="#193452" text-anchor="middle" font-family="Microsoft YaHei,sans-serif" font-size="22">入门技能 ' +
+          refs[0] +
+          ' 至 ' +
+          refs.at(-1) +
+          '</text>',
+      )
+    }
+  } else {
+    arrow('M1050 312 V365')
+    items.push(
+      '<path d="M1050 370 L1180 446 L1050 522 L920 446 Z" fill="#e1ecfc" stroke="#465e96" stroke-width="2"/>',
+    )
+    items.push(
+      '<g font-family="Microsoft YaHei,sans-serif" font-size="24" text-anchor="middle" fill="#10294b"><text x="1050" y="454">达到标准？</text><text x="870" y="430">否</text><text x="1090" y="556">是</text></g>',
+    )
+    arrow('M920 446 H765')
+    box(222, 393, 535, 106, '按未达标的子技能回到对应步骤', '#eef3fb', '#152c50', 26)
+    arrow('M222 446 H150 V320')
+    arrow('M1050 522 V586 H763')
+    box(222, 544, 535, 60, '独立完成迁移任务', '#3d62ab', '#ffffff', 25)
   }
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +

@@ -1,6 +1,9 @@
+import { Choice } from './controls.tsx'
+import { compare, type Quote } from './revisions.ts'
+import { GitCompareArrows, TextSelect } from 'lucide-react'
 import { Dialog } from '@base-ui/react/dialog'
 import { useState, useEffect, type ReactNode } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Download, FileText, LibraryBig, PencilLine, X } from 'lucide-react'
+import { ArrowUpRight, Check, Download, FileText, LibraryBig, PencilLine, X } from 'lucide-react'
 import { frameworks, type Framework, type Material, type Report } from './models.ts'
 import { chart } from './diagram.ts'
 export { KeyForm } from './KeyForm.tsx'
@@ -111,7 +114,7 @@ export async function exportDoc(report: Report) {
   try {
     await (await import('./word.ts')).download(report)
   } catch {
-    alert('Word 导出失败，请检查网络后重试。')
+    window.dispatchEvent(new Event('export-failed'))
   }
 }
 function Rehearsal({ r, table, close }: { r: Report; table: string[][]; close: () => void }) {
@@ -182,12 +185,14 @@ export function Paper({
   edit,
   files,
   inspect,
+  quote,
 }: {
   r: Report
   versions: Report[]
   choose: (r: Report) => void
   close: () => void
   edit: (text: string) => void
+  quote: (q: Quote) => void
   files: Material[]
   inspect: (file: Material) => void
 }) {
@@ -195,7 +200,41 @@ export function Paper({
   const lesson = r.chapters.find((c) => c.id === { dc: 6, ubd: 3, addie: 4, four: 1 }[r.framework])?.table
   const model = frameworks[r.framework]
   const index = versions.indexOf(r)
-  const prev = versions.slice(0, index).findLast((x) => x.framework === r.framework)
+  const [diff, diffView] = useState(false)
+  const [pointing, point] = useState(false)
+  const [selected, selectText] = useState<Quote>()
+  const comparedTo = r.basedOn ?? index - 1
+  const prev = versions[comparedTo]
+  useEffect(() => {
+    if (!selected) return
+    const marked = Array.from(document.querySelectorAll<HTMLElement>('.sheet [data-path]')).filter((el) =>
+      selected.paths.includes(el.dataset.path!),
+    )
+    marked.forEach((el) => (el.dataset.active = 'yes'))
+    return () => marked.forEach((el) => delete el.dataset.active)
+  }, [selected])
+  const changes = diff && prev ? compare(prev, r) : []
+  function trackSelection() {
+    const sel = window.getSelection()
+    if (!sel || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim()) {
+      if (!pointing) selectText(undefined)
+      return
+    }
+    const range = sel.getRangeAt(0)
+    const paths = Array.from(document.querySelectorAll<HTMLElement>('.sheet [data-path]'))
+      .filter((el) => range.intersectsNode(el))
+      .map((el) => el.dataset.path!)
+    if (paths.length) selectText({ paths, version: index, text: sel.toString().trim() })
+  }
+  useEffect(() => {
+    selectText(undefined)
+    point(false)
+    diffView(false)
+  }, [index])
+  useEffect(() => {
+    document.addEventListener('selectionchange', trackSelection)
+    return () => document.removeEventListener('selectionchange', trackSelection)
+  }, [index, pointing])
   return (
     <section className="paper">
       <header className="paperTools">
@@ -203,19 +242,49 @@ export function Paper({
           <X />
         </button>
         {versions.length > 1 ? (
-          <label className="version">
-            第 {index + 1} 版 <ChevronDown />
-            <select aria-label="切换版本" value={index} onChange={(e) => choose(versions[+e.target.value])}>
-              {versions.map((v, i) => (
-                <option value={i} key={i}>
-                  第 {i + 1} 版 · {v.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Choice
+            compact
+            label="切换版本"
+            value={String(index)}
+            onChange={(v) => choose(versions[+v])}
+            options={versions.map((v, i) => ({
+              id: String(i),
+              text: '第 ' + (i + 1) + ' 版',
+              hint: v.title + ' · ' + frameworks[v.framework].name,
+            }))}
+          />
         ) : (
           <span>文档预览</span>
         )}
+        <div className="docActions">
+          {prev && (
+            <button
+              className="icon"
+              aria-pressed={diff}
+              aria-label="对比上一版"
+              title={'与第 ' + (comparedTo + 1) + ' 版对比'}
+              onClick={() => {
+                point(false)
+                diffView(!diff)
+              }}
+            >
+              <GitCompareArrows />
+            </button>
+          )}
+          <button
+            aria-pressed={pointing}
+            aria-label="选取段落修改"
+            className="icon"
+            title="选取段落修改"
+            onClick={() => {
+              diffView(false)
+              point(!pointing)
+              selectText(undefined)
+            }}
+          >
+            <TextSelect />
+          </button>
+        </div>
         {lesson && (
           <button className="trial" onClick={() => toggle(true)}>
             试讲
@@ -227,175 +296,257 @@ export function Paper({
         </button>
       </header>
       {rehearse && lesson && <Rehearsal r={r} table={lesson} close={() => toggle(false)} />}
-      <div className="scroll" key={index}>
-        <article className="sheet">
-          <div className="folio">
-            <small>
-              <LibraryBig />
-              {model.name}　/　教学系统设计
-            </small>
-            <h1>{r.title}</h1>
-            <p className="meta">{r.subtitle}</p>
-          </div>
-          {r.chapters.some((c) => c.blocks?.some((b) => b.diagram)) && (
-            <div className="jump">
-              {['从属技能层级图', '学生学习单', '前测试卷', '后测试卷', '后测参考答案与评分']
-                .filter((t) => r.chapters.some((c) => c.blocks?.some((b) => b.title === t)))
-                .map((t) => (
-                  <button
-                    key={t}
-                    onClick={() =>
-                      Array.from(document.querySelectorAll('.sheet h3'))
-                        .find((x) => x.textContent === t)
-                        ?.scrollIntoView()
-                    }
-                  >
-                    {t}
-                  </button>
-                ))}
+      {diff && prev ? (
+        <div className="scroll changes">
+          <h2>
+            第 {comparedTo + 1} 版与第 {index + 1} 版
+          </h2>
+          <p>共 {changes.length} 处变化</p>
+          {changes.map((item, i) => (
+            <section key={i}>
+              <h3>{item.label}</h3>
+              {item.old && (
+                <del>
+                  <b>−</b>
+                  {item.old}
+                </del>
+              )}
+              {item.value && (
+                <ins>
+                  <b>+</b>
+                  {item.value}
+                </ins>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div
+          className={'scroll' + (pointing ? ' pointing' : '')}
+          key={index}
+          onClick={(e) => {
+            if (!pointing || window.getSelection()?.toString()) return
+            const target = (e.target as HTMLElement).closest<HTMLElement>('[data-path]')
+            if (target?.textContent?.trim())
+              selectText({ text: target.textContent, version: index, paths: [target.dataset.path!] })
+          }}
+        >
+          {(pointing || selected) && (
+            <div className="selectionBar" onMouseDown={(e) => e.preventDefault()}>
+              {selected ? (
+                <button
+                  onClick={() => {
+                    quote(selected)
+                    selectText(undefined)
+                    point(false)
+                    window.getSelection()?.removeAllRanges()
+                  }}
+                >
+                  <PencilLine />
+                  修改选中内容
+                </button>
+              ) : (
+                <span>点选段落、表格或划选文字</span>
+              )}
+              <button
+                onClick={() => {
+                  selectText(undefined)
+                  point(false)
+                  window.getSelection()?.removeAllRanges()
+                }}
+              >
+                取消
+              </button>
             </div>
           )}
-          <nav aria-label="文档目录">
-            {r.chapters.map((c) => (
-              <button key={c.id} onClick={() => document.getElementById('ch' + c.id)?.scrollIntoView()}>
-                <span>{String(c.id).padStart(2, '0')}</span>
-                {model.stages[c.id - 1][0]}
-              </button>
-            ))}
-          </nav>
-          {r.chapters.map((c) => {
-            const title = model.stages[c.id - 1][0]
-            const before = prev?.chapters.find((b) => b.id === c.id)
-            return (
-              <section key={c.id} id={'ch' + c.id}>
-                <div className="chapter">
-                  <h2>
-                    <span>{String(c.id).padStart(2, '0')}</span>
-                    {title}
-                  </h2>
-                  {index === versions.length - 1 && (
+          <article className="sheet">
+            <div className="folio">
+              <small>
+                <LibraryBig />
+                {model.name}　/　教学系统设计
+              </small>
+              <h1>{r.title}</h1>
+              <p className="meta">{r.subtitle}</p>
+            </div>
+            {r.chapters.some((c) => c.blocks?.some((b) => b.diagram)) && (
+              <div className="jump">
+                {[
+                  '从属技能层级图',
+                  '学生学习单',
+                  '入门技能测试',
+                  '前测试卷',
+                  '后测试卷',
+                  '后测参考答案与评分',
+                ]
+                  .filter((t) => r.chapters.some((c) => c.blocks?.some((b) => b.title === t)))
+                  .map((t) => (
                     <button
-                      className="icon"
-                      aria-label={'修改' + title}
-                      title="只改这一节"
-                      onClick={() => edit('只修改「' + title + '」，')}
+                      key={t}
+                      onClick={() =>
+                        Array.from(document.querySelectorAll('.sheet h3'))
+                          .find((x) => x.textContent === t)
+                          ?.scrollIntoView()
+                      }
                     >
-                      <PencilLine />
+                      {t}
                     </button>
-                  )}
-                </div>
-                {c.paragraphs.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-                {c.table && (
-                  <div className="grid">
-                    <table>
-                      <thead>
-                        <tr>
-                          {c.table[0].map((x, j) => (
-                            <th key={j}>{x}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {c.table.slice(1).map((row, i) => (
-                          <tr key={i}>
-                            {row.map((x, j) => (
-                              <td key={j}>{x}</td>
+                  ))}
+              </div>
+            )}
+            <nav aria-label="文档目录">
+              {r.chapters.map((c) => (
+                <button key={c.id} onClick={() => document.getElementById('ch' + c.id)?.scrollIntoView()}>
+                  <span>{String(c.id).padStart(2, '0')}</span>
+                  {model.stages[c.id - 1][0]}
+                </button>
+              ))}
+            </nav>
+            {r.chapters.map((c) => {
+              const title = model.stages[c.id - 1][0]
+              const before = prev?.chapters.find((b) => b.id === c.id)
+              return (
+                <section key={c.id} id={'ch' + c.id}>
+                  <div className="chapter">
+                    <h2>
+                      <span>{String(c.id).padStart(2, '0')}</span>
+                      {title}
+                    </h2>
+                    {index === versions.length - 1 && (
+                      <button
+                        className="icon"
+                        aria-label={'修改' + title}
+                        title="只改这一节"
+                        onClick={() => edit('只修改「' + title + '」，')}
+                      >
+                        <PencilLine />
+                      </button>
+                    )}
+                  </div>
+                  {c.paragraphs.map((p, i) => (
+                    <p key={i} data-path={c.id + '.0.p.' + i}>
+                      {p}
+                    </p>
+                  ))}
+                  {c.table && (
+                    <div className="grid">
+                      <table>
+                        <thead>
+                          <tr>
+                            {c.table[0].map((x, j) => (
+                              <th key={j} data-path={c.id + '.0.t0.' + j}>
+                                {x}
+                              </th>
                             ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {c.blocks?.map((b, n) => (
-                  <section className="supplement" key={n}>
-                    <h3>{b.title}</h3>
-                    {b.diagram && (
-                      <div className="chart">
-                        <img src={chart(b.diagram).url} alt={b.title} />
-                      </div>
-                    )}
-                    {b.paragraphs?.map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                    {b.table && (
-                      <div className="grid">
-                        <table>
-                          <thead>
-                            <tr>
-                              {b.table[0].map((x, j) => (
-                                <th key={j}>{x}</th>
+                        </thead>
+                        <tbody>
+                          {c.table.slice(1).map((row, i) => (
+                            <tr key={i}>
+                              {row.map((x, j) => (
+                                <td key={j} data-path={c.id + '.0.t' + (i + 1) + '.' + j}>
+                                  {x}
+                                </td>
                               ))}
                             </tr>
-                          </thead>
-                          <tbody>
-                            {b.table.slice(1).map((row, i) => (
-                              <tr key={i}>
-                                {row.map((v, j) => (
-                                  <td key={j}>{v}</td>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {c.blocks?.map((b, n) => (
+                    <section className="supplement" key={n}>
+                      <h3>{b.title}</h3>
+                      {b.diagram && (
+                        <div className="chart">
+                          <img src={chart(b.diagram).url} alt={b.title} />
+                        </div>
+                      )}
+                      {b.paragraphs?.map((p, i) => (
+                        <p key={i} data-path={c.id + '.' + (n + 1) + '.p.' + i}>
+                          {p}
+                        </p>
+                      ))}
+                      {b.table && (
+                        <div className="grid">
+                          <table>
+                            <thead>
+                              <tr>
+                                {b.table[0].map((x, j) => (
+                                  <th key={j} data-path={c.id + '.' + (n + 1) + '.t0.' + j}>
+                                    {x}
+                                  </th>
                                 ))}
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
-                ))}
-                {before && JSON.stringify(before) !== JSON.stringify(c) && (
-                  <details>
-                    <summary>对照上一版</summary>
-                    {before.paragraphs.map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                    {before.table?.map((row, i) => (
-                      <p key={i}>{row.join(' ｜ ')}</p>
-                    ))}
-                    {before.blocks?.map(
-                      (b, i) =>
-                        JSON.stringify(b) !== JSON.stringify(c.blocks?.[i]) && (
-                          <section key={i}>
-                            <h3>{b.title}</h3>
-                            {b.paragraphs?.map((p, j) => (
-                              <p key={j}>{p}</p>
-                            ))}
-                            {b.table?.map((row, j) => (
-                              <p key={j}>{row.join(' ｜ ')}</p>
-                            ))}
-                            {b.diagram && (
-                              <div className="chart">
-                                <img src={chart(b.diagram).url} alt={b.title} />
-                              </div>
-                            )}
-                          </section>
-                        ),
-                    )}
-                  </details>
-                )}
-              </section>
-            )
-          })}
-          {r.sources.length > 0 && (
-            <footer>
-              <h2>备课资料</h2>
-              {r.sources.map((s, i) => {
-                const f = files.find((x) => x.name === s)
-                return f ? (
-                  <button className="file" key={i} onClick={() => inspect(f)}>
-                    <FileText />
-                    {s}
-                    <ArrowUpRight />
-                  </button>
-                ) : (
-                  <p key={i}>{s}</p>
-                )
-              })}
-            </footer>
-          )}
-        </article>
-      </div>
+                            </thead>
+                            <tbody>
+                              {b.table.slice(1).map((row, i) => (
+                                <tr key={i}>
+                                  {row.map((v, j) => (
+                                    <td key={j} data-path={c.id + '.' + (n + 1) + '.t' + (i + 1) + '.' + j}>
+                                      {v}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  ))}
+                  {before && JSON.stringify(before) !== JSON.stringify(c) && (
+                    <details>
+                      <summary>对照第 {comparedTo + 1} 版</summary>
+                      {before.paragraphs.map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                      {before.table?.map((row, i) => (
+                        <p key={i}>{row.join(' ｜ ')}</p>
+                      ))}
+                      {before.blocks?.map(
+                        (b, i) =>
+                          JSON.stringify(b) !== JSON.stringify(c.blocks?.[i]) && (
+                            <section key={i}>
+                              <h3>{b.title}</h3>
+                              {b.paragraphs?.map((p, j) => (
+                                <p key={j}>{p}</p>
+                              ))}
+                              {b.table?.map((row, j) => (
+                                <p key={j}>{row.join(' ｜ ')}</p>
+                              ))}
+                              {b.diagram && (
+                                <div className="chart">
+                                  <img src={chart(b.diagram).url} alt={b.title} />
+                                </div>
+                              )}
+                            </section>
+                          ),
+                      )}
+                    </details>
+                  )}
+                </section>
+              )
+            })}
+            {r.sources.length > 0 && (
+              <footer>
+                <h2>备课资料</h2>
+                {r.sources.map((s, i) => {
+                  const f = files.find((x) => x.name === s)
+                  return f ? (
+                    <button className="file" key={i} onClick={() => inspect(f)}>
+                      <FileText />
+                      {s}
+                      <ArrowUpRight />
+                    </button>
+                  ) : (
+                    <p key={i}>{s}</p>
+                  )
+                })}
+              </footer>
+            )}
+          </article>
+        </div>
+      )}
     </section>
   )
 }

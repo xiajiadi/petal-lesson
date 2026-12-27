@@ -1,12 +1,17 @@
+import { copyEdit, alignPapers, sealDesign, finalStatement } from './review.ts'
+import { type Foundation, purpose, checkOutput, evaluationKit } from './contract.ts'
+import { refine } from './language.ts'
+import { repairPaper, finalize, reviewQuantities, checkWorksheet, stabilizeCounts } from './checks.ts'
+import { align, buildCore, makePlan, reviewLessons, skillLinks, examInfo } from './alignment.ts'
 import type { Block, Chapter, Diagram, Framework } from './models.ts'
 import { Incomplete, type client } from './provider.ts'
 
 type Ask = ReturnType<typeof client>
 type Row = string[]
 type Part = { name: string; tasks: Row[] }
-type Course = { goal: string; groups: Part[] }
-type Teaching = { lessons: Row[] }
-type Exam = { pre: Row[]; post: Row[] }
+export type Course = { goal: string; groups: Part[] }
+export type Teaching = { lessons: Row[] }
+export type Exam = { pre: Row[]; post: Row[] }
 type Scope = { chapter: number; title: string; content: Block[] }
 
 function rows(value: unknown, n: number, cols: number, min = 0): value is Row[] {
@@ -31,7 +36,7 @@ function clean(value: string) {
     )
     .trim()
 }
-const counts = [4, 4, 5, 4]
+export type PaperPlan = Record<'pre' | 'post', { id: string; skill: string; points: number; type: string }[]>
 export function courseOK(c: Course) {
   return (
     good(c?.goal) &&
@@ -42,7 +47,10 @@ export function courseOK(c: Course) {
       (g, i) =>
         good(g?.name) &&
         g.name.length <= 22 &&
-        rows(g.tasks, counts[i], 4) &&
+        Array.isArray(g.tasks) &&
+        g.tasks.length >= 3 &&
+        g.tasks.length <= 5 &&
+        rows(g.tasks, g.tasks.length, 4) &&
         g.tasks.every((row) => row[0].length <= 22),
     )
   )
@@ -73,8 +81,9 @@ async function checked<T>(
   throw new Incomplete('模型未按要求写全材料')
 }
 
-const skeleton = `将终点任务拆为四个先后依赖的主步骤。四组分别恰好4、4、5、4个可观察子技能，共17项。每项还要有三项在学习这一步之前需要的具体入门行为，标明学习类型（如辨别、概念、规则、言语信息、动作技能、认知策略或态度）。不能把本次要教的结果当作课前要求。用动宾短语命名步骤和技能。返回 {"goal":"终点任务，限24字","groups":[{"name":"主步骤名限14字","tasks":[["子技能短名限14字","入门行为一（类型）","入门行为二（类型）","入门行为三（类型）"]]}]}。不在名称里写编号，由系统统一加。`
-const lessonJob = `你负责指定这一组子技能。每个技能只写一行，顺序与条数必须和 targets 完全相同，每行恰好9列。每行合计约300至410汉字，严格控制总长。首列直接写明具体的条件，不能用编号和技能名代替条件。用新情境区分样题、示范和练习，不得只提建议。题干给齐条件和数值，答案要自己演算。每行九列顺序为：达成条件、可观察行为、达标标准、评价样题、教师关键推理和追问、正反例推演、独立练习题、答案与推理、错答的反馈话术与重试。每格直接写内容，不写列名、编号和字数。只返回 {"lessons":[["","","","","","","","",""]]}。`
+const skeleton = `将终点任务拆为四个先后依赖的主步骤。每组根据具体难度拆成3至5个可观察的真实子技能，四组不必相同。最后一组必须是撤掉提示的独立迁移。禁止用教师行为和测验安排充当学生技能。每项还要有三项在学习这一步之前需要的具体入门行为，标明学习类型（如辨别、概念、规则、言语信息、动作技能、认知策略或态度）。入门技能必须在本课之前即可具备，不能把本次要教的结果或前序子目标换个说法当作课前要求。请写清每一步对已学概念、操作、辨别的不同要求，不凑同义项。用动宾短语命名步骤和技能。返回 {"goal":"终点任务，限24字","groups":[{"name":"主步骤名限14字","tasks":[["子技能短名限14字","入门行为一（类型）","入门行为二（类型）","入门行为三（类型）"]]}]}。不在名称里写编号，由系统统一加。`
+const lessonJob =
+  '每个 target 依次给一个对象。key 是 T 编号，值含六个非空字符串字段。目标中的条件、行为和标准已经确定，不要重写。只返回 {"T1.1":{"item":"可直接作答的评价样题","explain":"关键原理与追问","example":"完整示范与易错反例","task":"不同于示范的独立练习","answer":"该练习的解答与依据","feedback":"仅针对本练习的错因、反馈和重试任务"}}。把T1.1替换为实际编号。每组材料250至420汉字，题干必须提供所有数据，不得复制将来测验中的题目或暴露迁移试题。数学请用可行解反推数据，程序需检查边界及错误输出。'
 export async function skillMap(ask: Ask, context: object) {
   const c = await checked<Course>(ask, context, skeleton, courseOK, 5200, 3)
   const blocks: Block[] = [
@@ -92,11 +101,11 @@ export async function skillMap(ask: Ask, context: object) {
   )
   return blocks
 }
-const examJob = `编制两套完整且不重复的独立试卷。每卷严格按照指定的题目蓝图顺序逐题写，每行恰好4列。每题有具体材料，可独立作答，不要求查阅外部图片或前文；选择题给齐A至D四个选项且只有一个正确。前测只测所给入门能力，后测按所给目标命题。后测两道综合实作给全数据、情境与交付要求。答案和评分要点写在独立的列。评分点分值加总严格等于该题分值。先解答再反向检查题干，不能引用不存在的附件。返回 {"pre":[["题干（含选项，无题号和分值）","参考答案与解析","逐项给分标准","错因与补救"]],"post":[["题干","参考答案与解析","逐项给分标准","错因与补救"]]}，前测6行，后测10行。每题合计约160汉字，综合题可增加至280字。单选题必须有A、B、C、D四个选项并另起行。`
+const examJob = `编制两套完整且不重复的独立试卷。每卷严格按照指定的题目蓝图顺序逐题写，每行恰好4列。每题有具体材料，可独立作答，不要求查阅外部图片或前文；选择题给齐A至D四个选项且只有一个正确。pre 此处为入门测试，只测所给入门能力，必须和所列行为、主体、单位、要求完全一致，后测按所给目标命题，必须换用全新平行情境与数据，不能重复学习单和示范。后测前4题为短答，直接要求学生写出目标行为，禁止选择题。不得要求查阅未附材料、不得写“与课堂相比”却不给原数据。后测两道综合实作给全数据、情境与交付要求。答案和评分要点写在独立的列。每个目标至少有一处单独可观察的给分点，评分点分值加总严格等于该题分值。先解答再反向检查题干，不能引用不存在的附件。返回 {"pre":[["题干（含选项，无题号和分值）","参考答案与解析","逐项给分标准","错因与补救"]],"post":[["题干","参考答案与解析","逐项给分标准","错因与补救"]]}，pre 6行，后测10行。每题合计约160汉字，综合题可增加至280字。单选题必须有A、B、C、D四个选项并另起行。`
 const guideJob = `设计可直接执行的详案。下列每组必须是二维字符串数组。每行共60至100个字。第1列只写维度或事件名，避免重复题头。严格逐项计数，九个事件必须各自独占一行，禁止合并，结合本课的内容和难点，给出教师话术、学生预期反应和具体动作，不能泛化。返回：
 {"needs":[["分析维度","分析与根据","如何验证"]],"events":[["事件","教师话术与操作","学习者反应与作品","支持与纠偏"]],"media":[["环节","分组与角色","媒介与选择依据","无设备替代"]],"sheet":[["学习单任务与材料","操作指令与留白","自查要求"]],"field":[["评价步骤","执行人与对象","观察问题和操作","决策规则与修订建议"]],"rubric":[["指标","充分达成的样例","部分达成的样例","需支持的样例"]]}。
-needs 恰好8行分别分析绩效差距、教学与非教学因素、目的类型与终点表现、学习者起点、动机态度、应用环境、教学环境、迁移障碍。events 恰好9行，按加涅九个教学事件展开，导入要含ARCS动机策略，提供真实可说的发问与分支反馈。media 恰好5行。sheet 恰好4行对应四个主步骤，能直接印发。field 恰好6行按一对一、小组、现场三个阶段各设计两项，含阈值。rubric 恰好5行，给出可区分的表现锚点。不要表头。`
-type Guide = { needs: Row[]; events: Row[]; media: Row[]; sheet: Row[]; field: Row[]; rubric: Row[] }
+needs 恰好8行分别分析绩效差距、教学与非教学因素、目的类型与终点表现、学习者起点、动机态度、应用环境、教学环境、迁移障碍。events 恰好9行，按加涅九个教学事件展开，导入要含ARCS动机策略，提供真实可说的发问与分支反馈。media 恰好5行。sheet 恰好4行顺序对应四个主步骤，铺陈同一主任务到迁移任务。包括独立完成所需的全部数据与要求，不要泄露答案、不要写留几行或描述版式，系统会另外提供作答空间。field 恰好6行按一对一、小组、现场三个阶段各设计两项，对象区分目标学习者和审查者。第四列必须逐项列出可量化触发条件、原做法、可直接替换的改法与复测任务。rubric 恰好5行，给出可区分的表现锚点。不要表头。`
+export type Guide = { needs: Row[]; events: Row[]; media: Row[]; sheet: Row[]; field: Row[]; rubric: Row[] }
 function guideOK(g: Guide) {
   return (
     rows(g?.needs, 8, 3) &&
@@ -133,22 +142,26 @@ function blueprint(c: Course) {
   return { pre, post }
 }
 
-function papers(c: Course, q: Exam) {
+function papers(c: Course, q: Exam, plan = blueprint(c)) {
   const blocks: Block[] = []
-  const plan = blueprint(c)
   for (const k of ['pre', 'post'] as const) {
-    const name = k === 'pre' ? '前测' : '后测'
+    const name = k === 'pre' ? '入门技能' : '后测'
     const total = plan[k].reduce((a, b) => a + b.points, 0)
     blocks.push({
-      title: name + '试卷',
+      title: k === 'pre' ? '入门技能测试' : '后测试卷',
       exam: true,
       page: true,
       paragraphs: [
         '班级 __________　姓名 __________　日期 __________　得分 ______',
-        (k === 'pre' ? '课前独立完成，建议用时 10 分钟' : '课后独立完成，建议用时 30 分钟') +
+        examInfo[k].when +
+          '独立完成，建议用时 ' +
+          examInfo[k].minutes +
+          ' 分钟' +
           '，满分 ' +
           total +
-          ' 分。选择题只选一个答案，操作题须保留过程。',
+          ' 分。' +
+          (plan[k].some((p) => p.type === '单选') ? '选择题只选一个答案。' : '') +
+          '请保留作答过程。',
       ],
     })
     q[k].forEach(([question], i) => {
@@ -166,7 +179,7 @@ function papers(c: Course, q: Exam) {
     })
   }
   for (const k of ['pre', 'post'] as const) {
-    const name = k === 'pre' ? '前测' : '后测'
+    const name = k === 'pre' ? '入门技能' : '后测'
     blocks.push({
       title: name + '双向细目表',
       page: true,
@@ -198,7 +211,7 @@ function flow(c: Course, detail: boolean): Diagram {
     detail,
   }
 }
-export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide): Scope[] {
+export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide, plan = blueprint(c)): Scope[] {
   const skills: Block[] = []
   const goals: Block[] = []
   const materials: Block[] = []
@@ -249,7 +262,9 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide): Sc
         { title: '从属技能层级图', diagram: flow(c, true), page: true },
         {
           title: '从属技能与入门技能',
-          paragraphs: ['每个子步骤对应一组入门技能。前测抽取关键起点，未涉及的技能在相应步骤开始前观察。'],
+          paragraphs: [
+            '每个子步骤对应一组入门技能。入门技能测试抽取关键起点，未涉及的技能在相应步骤开始前观察。',
+          ],
         },
         ...skills,
       ],
@@ -310,14 +325,23 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide): Sc
           title: '学生学习单',
           page: true,
           paragraphs: ['姓名 __________　班级 __________　日期 __________'],
-          table: [['任务与材料', '操作与记录', '自查要求'], ...g.sheet],
         },
+        ...g.sheet.map(([task, action, check], i) => ({
+          title: '任务 ' + (i + 1) + '　' + c.groups[i].name,
+          paragraphs: [
+            task,
+            action.replace(/留白[一二三四五六七八九十0-9]+行[^。]*。?/g, ''),
+            '自查　' + check,
+            '记录　' + '＿'.repeat(25) + '\n' + ('＿'.repeat(28) + '\n').repeat(i < 2 ? 2 : 4),
+          ],
+        })),
       ],
     },
     {
       chapter: 8,
       title: '试用与评价记录',
       content: [
+        { title: '课堂观察与材料试用', paragraphs: ['以下为教师用页，记录试用中出现的困难与修订依据。'] },
         {
           title: '一对一、小组与现场评价',
           table: [['阶段', '对象与分工', '观察问题与操作', '修订触发条件'], ...g.field],
@@ -332,44 +356,114 @@ export function assemble(c: Course, teaching: Teaching[], q: Exam, g: Guide): Sc
         },
       ],
     },
-    { chapter: 10, title: '测评附件', content: papers(c, q) },
+    { chapter: 10, title: '测评附件', content: papers(c, q, plan) },
   ]
 }
 export async function dossier(
   ask: Ask,
-  input: object,
+  input: {
+    request: string
+    brief: string
+    framework: string
+    materials: string
+    subtitle: string
+    foundation: Foundation
+  },
   framework: Framework,
   chapters: Chapter[],
   progress: (s: string) => void,
 ) {
-  const ctx = { ...input, design: chapters.map(({ id, paragraphs, table }) => ({ id, paragraphs, table })) }
+  const ctx = {
+    ...input,
+    design: chapters.filter((c) => c.paragraphs.length),
+    constraints:
+      '入门技能测试6题10分钟，本课表现前测1项10分钟，课后后测10题30分钟，三卷独立，不占课堂。禁止另行设定测验题数、用时和班级人数。',
+  }
   progress('绘制教学流程，拆解从属技能')
   const course = await checked<Course>(ask, ctx, skeleton, courseOK, 5200, 3)
-  const plan = blueprint(course)
+  progress('核对入门技能、教学目标与课堂证据')
+  const map = await align(ask, ctx, course)
+  const plan = makePlan(course, map.entry)
+  const minutes = input.foundation.minutes
   const lessons: Teaching[] = []
   let exam: Exam | undefined, guide: Guide | undefined
   const common = {
     ...ctx,
     goal: course.goal,
+    map,
     steps: course.groups.map((g) => [g.name, ...g.tasks.map((t) => t[0])]),
   }
+  progress('比对学习者起点、应用环境与学习环境')
+  const profile = await checked<{ learners: Row; requirements: Row }>(
+    ask,
+    common,
+    '根据既有目的及层级图，检查学生在课前是否可能具备所列入门技能。输出 {"learners":["已有经验、可能错因及验证办法","应用场景与使用障碍","学习环境与补偿方式"],"requirements":["第一阶段先备或补救","第二阶段先备或补救","第三阶段先备或补救","第四阶段先备或补救"]}，每项一两句，未观察的结论一律写成假设。',
+    (x) => rows([x?.learners], 1, 3) && rows([x?.requirements], 1, 4),
+    2200,
+  )
+  if (framework === 'dc') {
+    chapters[2].paragraphs = profile.learners
+    chapters[0].paragraphs = [purpose(input.foundation)]
+  }
+  for (const g of course.groups) lessons.push({ lessons: g.tasks.map((t) => ['', t[0], '']) })
+  progress('核对目的、终点表现与各子目标')
+  const parallel = await refine(
+    ask,
+    framework,
+    course,
+    lessons,
+    map,
+    chapters,
+    input,
+    plan.post.map((p) => p.skill),
+  )
+  progress('命制入门测验与平行后测')
+  const objectives = lessons.flatMap((l, i) =>
+    l.lessons.map((row, j) => ['T' + key(i, j), ...row.slice(0, 3)]),
+  )
+  const assessmentInput = {
+    ...common,
+    profile,
+    plan,
+    objectives,
+    priorTask: parallel.base[0].paragraphs,
+    priorCriteria: parallel.key[0].table,
+  }
+  exam = await checked<Exam>(ask, assessmentInput, examJob, (x) => validExam(x), 9800, 3)
+  progress('逐题核对答案、目标和评分标准')
+  const checkedPaper = await auditExam(ask, exam, { plan, objectives, request: input, goal: course.goal })
+  await repairPaper(ask, checkedPaper, plan, input)
+  progress('根据测评设计活动、材料与试用方案')
+  guide = await checked<Guide>(
+    ask,
+    { ...common, profile, objectives, assessment: checkedPaper.post.map((r) => r[0]) },
+    guideJob,
+    guideOK,
+    9000,
+    3,
+  )
   const jobs = [
-    async () => {
-      guide = await checked<Guide>(ask, common, guideJob, guideOK, 7800, 3)
-    },
     ...course.groups.map((group, i) => async () => {
-      const targets = group.tasks.map((t, j) => ['T' + key(i, j), ...t])
+      const targets = group.tasks.map((t, j) => ['T' + key(i, j), t[0], ...lessons[i].lessons[j]])
       async function teach(batch: Row[]): Promise<Row[]> {
         try {
-          const result = await checked<Teaching>(
+          const fields = ['item', 'explain', 'example', 'task', 'answer', 'feedback']
+          const result = await checked<Record<string, Record<string, string>>>(
             ask,
-            { ...common, targets: batch },
-            lessonJob + '本次只写 ' + batch.length + ' 行，每行9列。',
-            (x) => rows(x?.lessons, batch.length, 9, 120),
-            Math.min(7000, 2100 * batch.length),
-            batch.length > 1 ? 1 : 2,
+            {
+              brief: input.brief,
+              foundation: input.foundation,
+              students: profile.learners,
+              targets: batch,
+              instruction: guide!.events,
+              avoid: checkedPaper.post.map((r) => r[0]),
+            },
+            lessonJob + ' 本次严格输出 ' + batch.map((t) => t[0]).join('、') + '。',
+            (x) => batch.every(([id]) => fields.every((f) => good(x?.[id]?.[f]))),
+            Math.max(3500, batch.length * 1700),
+            batch.length > 1 ? 1 : 3,
           )
-          return result.lessons
+          return batch.map(([id, , ...obj]) => [...obj, ...fields.map((f) => result[id][f])])
         } catch (e) {
           if (!(e instanceof Incomplete) || batch.length === 1) throw e
           const mid = Math.floor(batch.length / 2)
@@ -379,24 +473,99 @@ export async function dossier(
       lessons[i] = { lessons: await teach(targets) }
     }),
   ]
+  const total = jobs.length
   let done = 0
   async function worker() {
     while (jobs.length) {
       const run = jobs.shift()!
       await run()
-      progress('编写目标、范例与练习　' + ++done + ' / 5')
+      progress('编写样题、范例与练习　' + ++done + ' / ' + total)
     }
   }
-  progress('编写目标、范例与练习　0 / 5')
+  progress('编写目标、范例与练习　0 / ' + total)
   await Promise.all([worker(), worker(), worker()])
-  progress('命制前后测，匹配题号与评分点')
-  const objectives = lessons.flatMap((l, i) =>
-    l.lessons.map((row, j) => ['T' + key(i, j), ...row.slice(0, 3)]),
+  progress('复算样题，逐条核对练习与反馈')
+  await reviewLessons(ask, course, lessons, { request: input.request, goal: course.goal })
+  progress('校订学情假设、学生用页与延迟迁移任务')
+  await finalize(ask, input, course, map, guide!, lessons, checkedPaper, chapters)
+  await checkWorksheet(ask, course, map, guide!)
+  if (framework === 'dc') buildCore(course, map, plan, minutes, chapters, guide!)
+  await reviewQuantities(ask, course, lessons)
+  if (/方程/.test(course.goal + input.request)) stabilizeCounts(lessons)
+  guide.needs = guide.needs.map((r) =>
+    r.map((s) =>
+      s.replace(
+        /实际观察尚未进行，不宜写已统计比例。|实际观察尚未完成，不能用后测比例下结论。|实际观察：/g,
+        '',
+      ),
+    ),
   )
-  exam = await checked<Exam>(ask, { ...common, plan, objectives }, examJob, (x) => validExam(x), 7800, 3)
-  progress('逐题核对答案、目标和评分标准')
-  const checkedPaper = await auditExam(ask, exam, { plan, objectives, request: input, goal: course.goal })
-  const sections = assemble(course, lessons, checkedPaper, guide!)
+  progress('校订目的表述，核对前测、后测与迁移任务')
+  let formalGoal = await copyEdit(ask, input.foundation, course, guide, map, input.brief, parallel)
+  await alignPapers(
+    ask,
+    plan,
+    checkedPaper,
+    [input.brief, map.transfer[0], parallel.base[0].paragraphs![2], ...guide.sheet.map((r) => r[0])],
+    lessons,
+  )
+  if (framework === 'dc')
+    formalGoal = await sealDesign(
+      ask,
+      input.foundation,
+      course,
+      guide,
+      map,
+      plan,
+      checkedPaper,
+      parallel,
+      chapters,
+      formalGoal,
+      input.brief,
+    )
+  if (framework === 'dc') formalGoal = await finalStatement(ask, formalGoal, input.foundation, course, guide)
+  const sections = assemble(course, lessons, checkedPaper, guide!, plan)
+  if (framework === 'dc') {
+    chapters[0].paragraphs = [formalGoal]
+    chapters[0].table = [
+      ['课堂终点目标', '要求'],
+      ...['条件', '行为', '标准'].map((v, i) => [v, input.foundation.terminal[i]]),
+    ]
+    sections[0].content[0].title = '需求分析与目的分类'
+  }
+  sections[1].content.push({
+    title: '入门技能核实与补救',
+    table: [
+      ['阶段', '起点核实与补救措施'],
+      ...profile.requirements.map((v, i) => [course.groups[i].name, v]),
+    ],
+  })
+  sections
+    .find((s) => s.chapter === 8)!
+    .content.push({
+      title: '个别试用访谈与小组复测',
+      table: [
+        ['维度', '个别访谈', '小组复测'],
+        ['清晰度', '请用自己的话说明任务，指出最难理解的一处。', '记录修订前后仍需解释的步骤。'],
+        ['影响', '哪项练习帮助你纠正了错误？请出示作品。', '记录同类任务完成情况，区分提示后与独立完成。'],
+        ['可行性', '哪些工具、时间或步骤限制了你的操作？', '记录用时、求助次数与资源冲突。'],
+      ],
+    })
+  const papers = sections.at(-1)!.content
+  papers.splice(
+    papers.findIndex((b) => b.title === '后测试卷'),
+    0,
+    ...parallel.base,
+  )
+  papers.splice(
+    papers.findIndex((b) => b.title === '后测双向细目表'),
+    0,
+    ...parallel.key,
+  )
+  papers.unshift(...evaluationKit(formalGoal, input.foundation.terminal))
+
+  sections.find((s) => s.chapter === 5)!.content.push(skillLinks(course, plan, checkedPaper))
+
   const order =
     framework === 'dc'
       ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -405,10 +574,12 @@ export async function dossier(
         : framework === 'addie'
           ? [1, 1, 1, 2, 2, 4, 3, 5, 5, 5]
           : [1, 1, 1, 1, 1, 3, 2, 4, 4, 4]
-  return chapters.map((ch) => ({
+  const complete = chapters.map((ch) => ({
     ...ch,
     blocks: sections.filter((s) => order[s.chapter - 1] === ch.id).flatMap((s) => s.content),
   }))
+  checkOutput(complete, framework)
+  return complete
 }
 
 export function validExam(x: Exam) {
@@ -418,7 +589,7 @@ async function auditExam(ask: Ask, exam: Exam, ctx: object) {
   const result = await checked<{ fixes: { paper: 'pre' | 'post'; index: number; row: Row }[] }>(
     ask,
     { ...ctx, exam },
-    '你是命题审查员。按 plan 中每题指定的编号、技能、题型与分数逐题独立作答。检查前测是否仅考入门技能，后测是否测到指定行为；选择题必须含四个选项且有唯一正确项；检查计算、分值合计、科学错误、所需数据是否齐备及答案是否泄露在题干中。只修实质错误。返回 {"fixes":[{"paper":"pre或post","index":1,"row":["新题干含所有选项","答案与解析","分点评分","纠错反馈"]}]}，index从1开始。无误返回 {"fixes":[]}。每条修订总长不超过260字。',
+    '你是命题审查员。按 plan 中每题指定的编号、技能、题型与分数逐题独立作答。逐项核实细目表要求中的具体对象、数据、单位和实际被测动作，不能将要求学生做出的动作变成选择答案或另一种行为。检查综合题能否在没有前文条件时独立解答。检查pre入门测试是否仅考入门技能，后测是否测到指定行为；选择题必须含四个选项且有唯一正确项；检查计算、分值合计、科学错误、所需数据是否齐备及答案是否泄露在题干中。只修实质错误。返回 {"fixes":[{"paper":"pre或post","index":1,"row":["新题干含所有选项","答案与解析","分点评分","纠错反馈"]}]}，index从1开始。无误返回 {"fixes":[]}。每条修订总长不超过260字。',
     (x) =>
       Array.isArray(x?.fixes) &&
       x.fixes.every(

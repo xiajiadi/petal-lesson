@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#123f47" />
     <meta name="referrer" content="no-referrer" />
@@ -9,17 +9,58 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'self' https:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
+    <link rel="canonical" href="https://xiajiadi.github.io/petal-lesson/" />
     <link rel="icon" href="./mark.svg" />
     <link rel="preload" href="./almond.webp" as="image" />
     <link rel="preload" href="./heading.ttf" as="font" type="font/ttf" crossorigin />
-    <title>DC Designer · 教学设计智能体</title>
+    <title>杏序 PetalLesson · AI 教学系统设计与 Word 教案生成</title>
     <meta
       name="description"
-      content="把教材和想法交给 DC Designer。用迪克与凯瑞、UbD、ADDIE 或 4C/ID 设计一堂课，下载可编辑的 Word 文档。"
+      content="杏序是开源的在线教学设计智能体。上传教材或写下课题，按迪克与凯瑞、UbD、ADDIE 或 4C/ID 生成可编辑的 Word 教学设计、技能图、学习单和前后测试卷。"
     />
+    <meta property="og:title" content="杏序 PetalLesson · 一堂课，从一个问题开始" />
+    <meta
+      property="og:description"
+      content="用自己的教材备课，在同一份文档里试讲、改稿、对照版本，带走可编辑的 Word 教学设计。"
+    />
+    <meta property="og:site_name" content="杏序 PetalLesson" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content="https://xiajiadi.github.io/petal-lesson/" />
+    <meta property="og:image" content="https://xiajiadi.github.io/petal-lesson/cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="杏序 PetalLesson，杏花树下的教学设计工作台" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://xiajiadi.github.io/petal-lesson/cover.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "杏序 PetalLesson",
+        "alternateName": "PetalLesson",
+        "inLanguage": "zh-CN",
+        "url": "https://xiajiadi.github.io/petal-lesson/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "description": "上传教材或写下课题，生成含技能图、学习单和试卷的 Word 教学设计。",
+        "image": "https://xiajiadi.github.io/petal-lesson/cover.jpg",
+        "sameAs": "https://github.com/xiajiadi/petal-lesson"
+      }
+    </script>
   </head>
   <body style="margin: 0; background: #103b42">
-    <div id="root"></div>
+    <div id="root">
+      <main style="padding: 8vw; color: #fff">
+        <h1>杏序 PetalLesson</h1>
+        <p>在线教学系统设计智能体</p>
+        <noscript
+          >开启 JavaScript 即可使用对话工作台。也可以先<a style="color: inherit" href="./guide/"
+            >阅读教学设计示例与使用说明</a
+          >。</noscript
+        >
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
